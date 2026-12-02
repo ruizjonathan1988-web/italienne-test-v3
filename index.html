@@ -4931,14 +4931,9 @@ function _micStartPTT(cur){
   };
   r.onend=()=>{
     // Si relâché et qu'on a des résultats → évaluer
+    // Bouton relâché et parole captée → on évalue la réplique
     if(!_pttActive && MIC.got && MIC._pttAlts.length){
-      $('mic-overlay').classList.remove('show');
-     _stopMicTimer();
-MIC.active=false;
-  try{ MIC.reco?.abort(); }catch{}
-  $('mic-overlay').classList.remove('show');
-
-  // Scorer les 3 alternativestopMicEval();
+      _micEvaluate([...MIC._pttAlts], MIC._pttCur);
     }
   };
   try{ r.start(); }catch{ stopMicEval(); }
