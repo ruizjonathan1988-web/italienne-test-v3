@@ -896,10 +896,10 @@ body.has-tabs .play-header{padding:.35rem .68rem}
       </div>
       <!-- Cache audio ElevenLabs -->
       <div class="sb-section">
-        <div class="sb-label">Cache audio ElevenLabs</div>
+        <div class="sb-label">Voix de la pièce</div>
         <div style="font-family:'Courier Prime',monospace;font-size:.62rem;color:var(--ink-3);margin-bottom:.38rem" id="cache-status">—</div>
         <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.35rem">
-          <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préchauffer tout</button>
+          <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préparer les voix pour la troupe</button>
           <button class="btn" style="font-size:.67rem;padding:.28rem" title="Vider le cache" onclick="clearAudioCache()">🗑</button>
         </div>
         <div id="prechauffe-bar" style="display:none">
@@ -1458,6 +1458,8 @@ async function audioCacheGet(key){
       return blobByHash;
     }
   }
+  // Absences déjà constatées pendant la session : pas de nouvelle requête réseau
+  if(_netMiss.has(key)) return null;
   // 3. GitHub Pages (tts_cache préchauffé)
   try{
     const hash=await _md5(key);
@@ -1471,7 +1473,8 @@ async function audioCacheGet(key){
   }catch(e){ console.error('[GH fetch] erreur:', e); }
 
   // 4. Firebase Storage (désactivé — fichiers sur GitHub Pages uniquement)
-  if(false && FB_ST){
+  // 4. Firebase Storage : voix préparées pour toute la troupe (bouton « Préparer les voix »)
+  if(FB_ST && navigator.onLine!==false){
     try{
       const ref=FB_ST.ref(`tts_cache/${await _md5(key)}.mp3`);
       const url=await ref.getDownloadURL();
@@ -1483,8 +1486,10 @@ async function audioCacheGet(key){
       }
     }catch{}
   }
+  _netMiss.add(key);
   return null;
 }
+const _netMiss=new Set();
 
 // Générer le nom de fichier cache (SHA-1, même algo que le script Python)
 async function _md5(str){
@@ -1504,8 +1509,10 @@ async function audioCachePut(key, blob, uploadToFB=true){
     tx.objectStore('blobs').put(blob,key);
   }
   // 3. Firebase Storage (partagé avec la troupe)
+  // Nom de fichier = empreinte de la clé (la clé brute contient espaces, ponctuation, « / »…)
   if(uploadToFB && FB_ST){
-    FB_ST.ref(`tts_cache/${key}.mp3`).put(blob,{contentType:'audio/mpeg'}).catch(()=>{});
+    try{ await FB_ST.ref(`tts_cache/${await _md5(key)}.mp3`).put(blob,{contentType:'audio/mpeg'}); }
+    catch(e){ console.warn('[tts_cache] envoi refusé :', e.code||e.message); }
   }
 }
 
@@ -2071,7 +2078,20 @@ function _syncVoiceByPlay(){
   if(S.play)S.voiceByPlay[S.play.id]={voices:S.voiceAssignments,profiles:S.voiceProfiles,cast:S.roleCast||{}};
   return S.voiceByPlay;
 }
+// Distribution jointe à la pièce partagée : les MP3 préparés pour la troupe sont nommés d'après
+// la voix de chaque rôle, donc tout le monde doit avoir la même distribution pour les retrouver.
+function _playVoicesSnapshot(p){
+  const v=(S.play&&p&&S.play.id===p.id)?{voices:S.voiceAssignments,profiles:S.voiceProfiles,cast:S.roleCast||{}}:(S.voiceByPlay[p?.id]||p?.voices||null);
+  return v?JSON.parse(JSON.stringify(v)):null;
+}
 function _loadPlayVoices(play){
+  // La distribution reçue de la troupe passe avant la sienne : sinon les voix préparées ne seraient pas trouvées
+  // (appliquée une fois par version reçue : on peut ensuite la retoucher chez soi)
+  const ver=play.sessionVersion||0;
+  if(play.voices&&play.voices.voices&&(play._voicesVer!==ver||!S.voiceByPlay[play.id])){
+    S.voiceByPlay[play.id]=JSON.parse(JSON.stringify(play.voices));
+    play._voicesVer=ver;DB.put('plays',play).catch(()=>{});
+  }
   const v=S.voiceByPlay[play.id]||{};
   S.voiceAssignments=v.voices||{};S.voiceProfiles=v.profiles||{};S.roleCast=v.cast||{};
 }
@@ -3619,57 +3639,43 @@ async function updateCacheStatus(){
 
 let _prechauffing=false;
 async function prechauffer(){
+  // Prépare toutes les voix de la pièce une fois pour toutes et les partage avec la troupe
+  // (Firebase Storage) : les autres téléphones les lisent sans clé ni génération.
   if(_prechauffing)return;
   if(!S.play){toast('Ouvre une pièce d\'abord');return;}
-  const k=getELKey();if(!k){toast('Configure ta clé ElevenLabs d\'abord');return;}
-  if(!_elVoices.length){toast('Charge d\'abord les voix ElevenLabs');return;}
-
-  // Récupérer toutes les répliques à générer (des partenaires uniquement — les tiennes tu les connais !)
-  // En pratique : générer TOUTES les répliques pour que tout le monde puisse les utiliser
-  const lines=S.play.lines.filter(l=>l.type==='dialogue');
+  const hasEL=!!getELKey()&&_elVoices.length>0, hasAZ=!!getAZKey();
+  if(!hasEL&&!hasAZ){toast('Configure une clé ElevenLabs ou Azure d\'abord');return;}
+  const lines=S.dialogues.filter(l=>!l.cut);
   if(!lines.length){toast('Aucune réplique');return;}
-
-  _prechauffing=true;
+  _prechauffing=true;_netMiss.clear();
   $('prechauffe-bar').style.display='block';
-  const fill=$('prechauffe-fill');
-  const txt=$('prechauffe-txt');
-  let done=0,skipped=0,errors=0;
-
-  toast(`Préchauffage de ${lines.length} répliques…`);
-
+  const fill=$('prechauffe-fill'),txt=$('prechauffe-txt');
+  let done=0,skipped=0,errors=0,sansVoix=0;
+  toast(`Préparation de ${lines.length} répliques…`);
   for(const line of lines){
-    const voiceId=S.voiceAssignments[line.role];
-    if(!voiceId){skipped++;done++;continue;}
-       if(!voiceId || voiceId.length < 5){
-      skipped++;
-      done++;
-      continue;
-    }
+    const voiceId=voiceForRole(line.role);
+    const isAZ=_azVoices.some(v=>v.id===voiceId), isEL=_elVoices.some(v=>v.voice_id===voiceId);
+    if(!voiceId||!(isAZ&&hasAZ||isEL&&hasEL)){sansVoix++;done++;fill.style.width=(done/lines.length*100)+'%';continue;}
+    // Même clé que la première recherche de TTS.speak : tout téléphone la trouve
     const cacheKey=voiceId+'||'+line.text;
-    // Vérifier si déjà en cache
-    const cached=await audioCacheGet(cacheKey);
-    if(cached){skipped++;done++;fill.style.width=(done/lines.length*100)+'%';continue;}
-    // Générer
+    if(await audioCacheGet(cacheKey)){skipped++;done++;fill.style.width=(done/lines.length*100)+'%';continue;}
     try{
       txt.textContent=`Génération : ${line.role} (${done+1}/${lines.length})`;
-      await _elFetch(line.text,voiceId);
-    }catch(e){
-      errors++;console.warn('Préchauffage erreur:',e.message);
-    }
+      let ctx={};try{ctx=lineContext(line.text,line.role);}catch{}
+      const blob=isEL?await _elFetch(line.text,voiceId,ctx):await _azFetch(line.text,voiceId,ctx);
+      await audioCachePut(cacheKey,blob,true);
+    }catch(e){ errors++; console.warn('Préparation des voix :',e.message); }
     done++;
     fill.style.width=(done/lines.length*100)+'%';
-    // Petite pause pour ne pas saturer l'API
-    await new Promise(r=>setTimeout(r,200));
+    await new Promise(r=>setTimeout(r,200)); // ménager l'API
   }
-
   _prechauffing=false;
-  fill.style.width='100%';
-  fill.style.background='var(--green)';
-  const msg=`✓ Cache complet — ${done-skipped-errors} nouvelles · ${skipped} déjà en cache${errors?` · ${errors} erreurs`:''}`;
-  txt.textContent=msg;
-  toast(msg);
+  fill.style.width='100%';fill.style.background='var(--green)';
+  const nouv=done-skipped-errors-sansVoix;
+  const msg=`✓ ${nouv} voix préparées · ${skipped} déjà prêtes${sansVoix?` · ${sansVoix} sans voix assignée`:''}${errors?` · ${errors} erreurs`:''}${FB_ST?'':' · hors ligne : non partagées'}`;
+  txt.textContent=msg;toast(msg);
   updateCacheStatus();
-  setTimeout(()=>{$('prechauffe-bar').style.display='none';fill.style.background='var(--amber)';fill.style.width='0%';},4000);
+  setTimeout(()=>{$('prechauffe-bar').style.display='none';fill.style.background='var(--amber)';fill.style.width='0%';},5000);
 }
 
 async function clearAudioCache(){
@@ -4730,7 +4736,7 @@ async function fbCreateSession(code, playId){
       playVersion:1, updatedAt:Date.now(),
       title: p?.title||'', roles: p?.roles?.map(r=>r.name)||[],
       // Copie de la pièce dans la session : les membres la téléchargent d'ici
-      play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}:null,
+      play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,voices:_playVoicesSnapshot(p)}:null,
     });
     // Écouter les rejoins
     watchSessionMembers(code);
@@ -5089,7 +5095,7 @@ async function remapLocalPlayData(playId,map,newCount){
 // ── Versions du texte poussées par le metteur en scène
 function troupePlayPayload(p){
   // JSON : retire les valeurs undefined, refusées par Firebase
-  return JSON.parse(JSON.stringify({id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}));
+  return JSON.parse(JSON.stringify({id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,voices:_playVoicesSnapshot(p)}));
 }
 async function troupePushVersion(){
   const code=localStorage.getItem('it.session_code');
@@ -5187,7 +5193,7 @@ async function troupeApplyVersion(){
     const res=await remapLocalPlayData(local.id,map,newD.length);
     const updated={...local,lines:newLines,roles:sp.roles||local.roles,scenes:sp.scenes||local.scenes,
       title:sp.title||local.title,author:sp.author??local.author,sessionVersion:ver};
-    if(sp.bundleVersion)updated.bundleVersion=sp.bundleVersion;
+    if(sp.voices)updated.voices=sp.voices;
     await DB.put('plays',updated);
     const i=S.plays.findIndex(p=>p.id===updated.id);if(i>=0)S.plays[i]=updated;else S.plays.unshift(updated);
     if(S.play&&S.play.id===updated.id)await troupeReloadOpenPlay(updated,res.lineIdx);
@@ -5958,7 +5964,7 @@ function renderSettingsTab(tab){
       <div class="settings-section-label">Cache audio</div>
       <div style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3);margin-bottom:.35rem" id="cache-status2"></div>
       <div style="display:flex;gap:.35rem;margin-bottom:.4rem">
-        <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préchauffer tout</button>
+        <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préparer les voix pour la troupe</button>
         <button class="btn" style="font-size:.67rem;padding:.28rem" onclick="clearAudioCache()">🗑</button>
       </div>
       <button class="btn" style="font-size:.65rem;padding:.22rem;width:100%;margin-bottom:.4rem" onclick="testCache()">🔍 Tester le cache GitHub</button>

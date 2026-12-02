@@ -12,6 +12,7 @@ dans Chrome en format téléphone, réseau coupé (Firebase, ElevenLabs et Azure
 | `test_editeur.py` | l'éditeur garde le rôle choisi |
 | `test_gestes.py` | balayage, double tap, bouton « ⏭ MOI », réglage du balayage |
 | `test_troupe.py` | versions du texte, coupes, notes partagées, à deux appareils |
+| `test_preparer_voix.py` | voix préparées par le metteur en scène, retrouvées sans clé par un autre téléphone |
 
 ## Pièce de référence
 
