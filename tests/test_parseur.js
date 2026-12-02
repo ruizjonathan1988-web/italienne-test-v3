@@ -26,6 +26,10 @@ ok(JSON.stringify(roles)===JSON.stringify(['MARIE','PAUL','M. DUPONT','LA VOISIN
 ok(p.lines.filter(l=>l.type==='dialogue').length===10,'10 répliques dans la scène courte');
 const p2=P.parseScript(fs.readFileSync(path.join(__dirname,'fixtures','pieges-parseur.txt'),'utf8'),'T','');
 ok(!p2.roles.some(r=>r.name==='OK'),'« OK. » ne crée pas de personnage');
+ok(p2.lines.find(l=>l.role==='MARIE').text.endsWith('OK. Tu as compris ?'),'« OK. Tu as compris ? » rattaché à la réplique de MARIE');
+const p4=P.parseScript('MARIE : Je pars.\nElle sort.\nPAUL : Enfin !\nIl s’assoit, épuisé.\nPAUL : Bon.\nVous voyez ce que je veux dire ?','T','');
+ok(p4.lines.filter(l=>l.type==='direction').map(l=>l.text).join('|')==='Elle sort.|Il s’assoit, épuisé.','didascalies à la 3e personne gardées comme didascalies');
+ok(p4.lines.at(-1).type==='dialogue'&&p4.lines.at(-1).text.endsWith('dire ?'),'phrase en « vous … ? » rattachée à la réplique');
 ok(!p2.lines.some(l=>l.type==='scene'),'« Acte de naissance » n’est pas un titre');
 // Fusion d'orthographes et groupes
 const p3=P.parseScript('AMÉLIE : Un.\nAMELIE : Deux.\nAXEL et ALEX : Trois.\nALEX et AXEL : Quatre.','T','');

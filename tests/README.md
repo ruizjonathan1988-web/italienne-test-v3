@@ -6,6 +6,7 @@ dans Chrome en format téléphone, réseau coupé (Firebase, ElevenLabs et Azure
 | Fichier | Ce qu'il vérifie |
 |---|---|
 | `test_parseur.js` | formats de répliques, didascalies, civilités, faux personnages, titres de scène, fusions de rôles |
+| `test_worker.mjs` | Worker du score sémantique : origine, CORS, taille des textes, plafond d'appels |
 | `test_general.py` | import, les 8 modes, les écrans, partage de session entre deux appareils, audio (une seule voix à la fois, un seul AudioContext), injection HTML, hors ligne |
 | `test_voix.py` | distribution des voix par genre et âge, ton tiré des didascalies, contexte envoyé à ElevenLabs, SSML Azure |
 | `test_micro.py` | évaluation de la réplique au relâchement du micro (appui maintenu) |

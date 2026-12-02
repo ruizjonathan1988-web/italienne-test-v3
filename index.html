@@ -1254,6 +1254,11 @@ function matchDialogue(line,ctx){
   }
   return null;
 }
+// Ligne non attribuée qui suit une réplique : est-ce la suite de la réplique ou une didascalie ?
+// Les didascalies sont à la 3e personne (« Il sort. ») ; la parole contient je/tu/vous… ou finit par ? !
+const _DIR_DEBUT=/^(il|elle|ils|elles|on|entre|entrent|sort|sortent|noir|rideau|musique|lumi[èe]re|un temps|temps|pause|silence|tous|toutes|pendant|puis)(?![\p{L}'’])/iu;
+const _PAROLE=/(?<![\p{L}])(je|j['’]|tu|t['’]|vous|nous|me|m['’]|te|moi|toi|mon|ton|ma|ta|mes|tes|notre|votre|nos|vos)(?![\p{L}])|[?!]\s*$/iu;
+function looksLikeSpeech(l){return !_DIR_DEBUT.test(l)&&_PAROLE.test(l);}
 function normPDF(t){
   return t.replace(/([A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ]{2,})([a-zàâçéèêëîïôûùüœæ])/g,'$1 $2')
           .replace(/([a-zàâçéèêëîïôûùüœæ,;.!?])([A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ][a-zàâçéèêëîïôûùüœæ])/g,'$1 $2');
@@ -1284,7 +1289,7 @@ function parseScript(raw,title,author,isPDF=false){
     if(last?.type==='dialogue'){
       const startsUpper=/^[A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ«"“]/.test(l);
       const prevEndsPunct=/[.!?…»]$/.test(last.text.trim());
-      if(!startsUpper||!prevEndsPunct){last.text+=' '+l;return;}
+      if(!startsUpper||!prevEndsPunct||looksLikeSpeech(l)){last.text+=' '+l;return;}
     }
     push({type:'direction',text:l,scIdx:curSc});
   });
@@ -6053,6 +6058,9 @@ function scoreKeywords(spoken, reference){
   return hit/ref.length;
 }
 async function scoreSemantic(spoken, reference){
+  // Le Worker refuse les textes de plus de 600 caractères : on coupe proprement avant
+  spoken=String(spoken||'').slice(0,600); reference=String(reference||'').slice(0,600);
+  if(!spoken||!reference)return null;
   try{
     const r=await fetch('https://shrill-math-c830.ruiz-jonathan1988.workers.dev',{
       method:'POST',
@@ -6086,7 +6094,9 @@ async function scoreSemantic(spoken, reference){
 function playFeedbackSound(type){
   if(!micSounds())return;
   try{
-    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    // Contexte audio partagé (un nouveau contexte par bip finissait par couper le son sur iPhone)
+    const ctx=_getAudioCtx(); if(!ctx) return;
+    if(ctx.state==='suspended') ctx.resume().catch(()=>{});
     const now=ctx.currentTime;
     const beep=(freq,start,dur,vol=.18)=>{
       const o=ctx.createOscillator(),g=ctx.createGain();
