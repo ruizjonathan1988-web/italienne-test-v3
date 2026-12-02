@@ -1,0 +1,21 @@
+# Tests d'Italiennes
+
+`bash tests/lancer.sh` lance tout : le parseur (node, sans navigateur), puis les scénarios Playwright
+dans Chrome en format téléphone, réseau coupé (Firebase, ElevenLabs et Azure sont simulés).
+
+| Fichier | Ce qu'il vérifie |
+|---|---|
+| `test_parseur.js` | formats de répliques, didascalies, civilités, faux personnages, titres de scène, fusions de rôles |
+| `test_general.py` | import, les 8 modes, les écrans, partage de session entre deux appareils, audio (une seule voix à la fois, un seul AudioContext), injection HTML, hors ligne |
+| `test_voix.py` | distribution des voix par genre et âge, ton tiré des didascalies, contexte envoyé à ElevenLabs, SSML Azure |
+| `test_micro.py` | évaluation de la réplique au relâchement du micro (appui maintenu) |
+| `test_editeur.py` | l'éditeur garde le rôle choisi |
+| `test_gestes.py` | balayage, double tap, bouton « ⏭ MOI », réglage du balayage |
+| `test_troupe.py` | versions du texte, coupes, notes partagées, à deux appareils |
+
+## Pièce de référence
+
+Plusieurs scénarios utilisent *Orphelins à temps partiel* (686 répliques, conforme au tableau des
+répliques du texte) via `tests/fixtures/orphelins.json`. Ce texte est protégé par le droit d'auteur :
+le fichier est exclu du dépôt public (`.gitignore`). Sans lui, ces tests affichent « SAUTÉ ».
+Les fichiers `scene-courte.txt` et `pieges-parseur.txt` sont des textes écrits pour les tests.
