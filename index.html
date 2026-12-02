@@ -2277,7 +2277,7 @@ async function importFromPaste(){
 }
 
 // ════ OPEN PLAY ════
-async function openPlay(id){
+async function openPlay(id,keep){
   const play=S.plays.find(p=>p.id===id)||await DB.get('plays',id);
   if(!play){toast('Pièce introuvable');return;}
 
@@ -2285,8 +2285,10 @@ async function openPlay(id){
    cleanupPlayTimers();
   // Forcer mode lecture si mode masquant — évite l'écran blanc
   if(['masquer','souffleur','blanc'].includes(S.mode))S.mode='lecture';
-  S.myRole=play.roles[0]?.name||null;
-  S.myRoles=S.myRole?[S.myRole]:[];
+  // keep : réouverture après édition, on garde les rôles choisis s'ils existent encore
+  const keptRoles=(keep?.myRoles||[]).filter(n=>play.roles.some(r=>r.name===n));
+  S.myRole=keptRoles[0]||play.roles[0]?.name||null;
+  S.myRoles=keptRoles.length?keptRoles:(S.myRole?[S.myRole]:[]);
   S.dialogues=play.lines.filter(l=>l.type==='dialogue');
   S.isPlaying=false;S._myTurnPending=false;S._afterPending=false;S.loopActive=false;
   S.revealed=new Set();S.notes={};S.highlights={};S.bookmarks=new Set();
@@ -2308,7 +2310,7 @@ function updateBottomBar() {}
   $('tab-'+t)?.classList.toggle('active', t==='texte');
 });
 // Afficher couche rôle à la première ouverture
-if(!S.myRole||S.myRole===S.play.roles[0]?.name){
+if(!keptRoles.length&&(!S.myRole||S.myRole===S.play.roles[0]?.name)){
   setTimeout(showRoleLayer, 400);
 }
 const _mb1=$('mode-badge');if(_mb1)_mb1.textContent=MODES.find(m=>m.id===S.mode)?.label.toUpperCase()||'LECTURE';
@@ -3630,7 +3632,8 @@ async function saveEditor(){
     await remapLocalPlayData(updated.id,dmap,newD.length);
     S.lineIdx=Math.min(S.lineIdx,Math.max(0,dlg-1));
     await DB.put('plays',updated);const idx=S.plays.findIndex(p=>p.id===updated.id);if(idx>=0)S.plays[idx]=updated;
-    loading(false);await openPlay(updated.id);toast(`✓ ${dlg} répliques · ${updated.roles.length} perso`);
+    const keepRoles=[...(S.myRoles||[])];
+    loading(false);await openPlay(updated.id,{myRoles:keepRoles});toast(`✓ ${dlg} répliques · ${updated.roles.length} perso`);
   }catch(e){loading(false);toast('Erreur : '+e.message);}
 }
 $('btn-editor-back').addEventListener('click',()=>{if(S.play){showScreen('play');closeSidebar();}else showScreen('library');});
@@ -4777,15 +4780,23 @@ async function fbCreateSession(code, playId){
       play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}:null,
     });
     // Écouter les rejoins
-    FB.ref(fbSharedPath(code,'members')).on('value', snap=>{
-      const members = snap.val()||{};
-      const count = Object.keys(members).length;
-      const el=$('session-members-count');
-      if(el) el.textContent = count+' membre'+(count!==1?'s':'');
-    });
+    watchSessionMembers(code);
     toast('☁ Session partagée dans le cloud');
     return true;
   }catch(e){ toast('Erreur session: '+e.message); return false; }
+}
+
+// Compteur de membres : mémorisé pour survivre aux re-rendus de l'écran Partage
+let _sessMembersTxt='—',_sessMembersRef=null;
+function watchSessionMembers(code){
+  if(!FB||!code)return;
+  try{_sessMembersRef?.off?.();}catch{}
+  _sessMembersRef=FB.ref(fbSharedPath(code,'members'));
+  _sessMembersRef.on('value',snap=>{
+    const count=Object.keys(snap.val()||{}).length;
+    _sessMembersTxt=count+' membre'+(count!==1?'s':'');
+    const el=$('session-members-count');if(el)el.textContent=_sessMembersTxt;
+  });
 }
 
 // Rejoindre une session existante
@@ -5015,7 +5026,7 @@ function renderPartage(){
             Tap pour copier · <span style="cursor:pointer;color:var(--red)" onclick="generateSessionCode()">Nouveau code</span>
           </div>
           <div style="font-family:'Courier Prime',monospace;font-size:.7rem;color:var(--ink-3);text-align:center;margin-top:.35rem">
-            Membres : <span id="session-members-count">—</span>
+            Membres : <span id="session-members-count">${_sessMembersTxt}</span>
           </div>${renderTroupeVersionBlock()}`
         :`<button class="btn primary" style="width:100%" onclick="generateSessionCode()">🎲 Générer un code de session</button>`
       }
@@ -5161,6 +5172,7 @@ let _trVerRef=null,_trNotesRef=null;
 function troupeAttach(){
   if(_trVerRef){_trVerRef.off();_trVerRef=null;}
   const m=troupeMeta();
+  const sc=localStorage.getItem('it.session_code');if(FB&&sc)watchSessionMembers(sc);
   if(!FB||!m){troupeAttachNotes();return;}
   _trVerRef=FB.ref(fbSharedPath(m.code,'playVersion'));
   _trVerRef.on('value',snap=>{
