@@ -1295,6 +1295,102 @@ function finalizePlay(play){
   return play;
 }
 
+// ════ DISTRIBUTION ET JEU DES VOIX ════
+// Texte réellement prononcé : abréviations développées, didascalies entre parenthèses retirées.
+// Les clés de cache restent calculées sur le texte d'origine (MP3 préchauffés toujours valides).
+function speechText(t){
+  return String(t||'')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g,' ')
+    .replace(/\bMMes\b|\bMmes\b/g,'Mesdames').replace(/\bMme\b\.?/g,'Madame')
+    .replace(/\bMlles\b/g,'Mesdemoiselles').replace(/\bMlle\b\.?/g,'Mademoiselle')
+    .replace(/\bMM\.\s/g,'Messieurs ').replace(/\bM\.\s(?=[A-ZÀ-Ü])/g,'Monsieur ')
+    .replace(/\bDr\b\.?\s/g,'Docteur ').replace(/\bSt(e?)\b\.?\s(?=[A-ZÀ-Ü])/g,(m,e)=>e?'Sainte ':'Saint ')
+    .replace(/\.\.\./g,'…').replace(/\s+/g,' ').trim();
+}
+// Ton déduit de la didascalie (« s'écrie », « à voix basse »…) et des parenthèses dans la réplique
+const TONE_RULES=[
+  {tone:'cri',      re:/(?<!\p{L})(cri|crie|crient|s[’']?[ée]cri|hurl|furieu|en col[èe]re|[ée]nerv|rage|tonn|explos|vocif)/iu},
+  {tone:'chuchote', re:/(?<!\p{L})(chuchot|murmur|[àa] voix basse|[àa] part|en apart[ée]|tout bas|souffl)/iu},
+  {tone:'triste',   re:/(?<!\p{L})(pleur|larme|sanglot|triste|abattu|d[ée]sesp|navr|m[ée]lancol|[ée]mu)/iu},
+  {tone:'joie',     re:/(?<!\p{L})(rit(?!\p{L})|riant|rire|joyeu|ravi|enthousias|exalt|gaiement|enjou|amus)/iu},
+  {tone:'peur',     re:/(?<!\p{L})(peur|effray|terrifi|trembl|affol|paniqu|apeur)/iu},
+];
+function detectTone(s){if(!s)return '';for(const r of TONE_RULES)if(r.re.test(s))return r.tone;return '';}
+// Style Azure par ton (une voix qui ne connaît pas le style lit simplement normalement)
+const AZ_TONE_STYLE={cri:'shouting',chuchote:'whispering',triste:'sad',joie:'cheerful',peur:'terrified'};
+// Ajustements pour la voix du navigateur (repli hors ligne)
+const WS_TONE={cri:{rate:1.12,pitch:1.15,volume:1},chuchote:{rate:.9,pitch:.95,volume:.55},triste:{rate:.88,pitch:.85,volume:.9},joie:{rate:1.08,pitch:1.15,volume:1},peur:{rate:1.15,pitch:1.2,volume:.9}};
+
+// Contexte d'une réplique : répliques voisines (continuité ElevenLabs) et ton
+function lineContext(text,role){
+  const ds=S.dialogues||[];
+  let i=(ds[S.lineIdx]&&ds[S.lineIdx].text===text&&ds[S.lineIdx].role===role)?S.lineIdx:ds.findIndex(d=>d.text===text&&d.role===role);
+  if(i<0)return{tone:detectTone((String(text).match(/\(([^)]*)\)/)||[])[1]),prev:'',next:''};
+  const d=ds[i],L=S.play?.lines||[];
+  const before=L[d.idx-1];
+  const dir=before&&before.type==='direction'&&before.scIdx===d.scIdx?before.text:'';
+  const inTextDir=(String(text).match(/\(([^)]*)\)/)||[])[1]||'';
+  const same=x=>x&&x.scIdx===d.scIdx;
+  const prev=same(ds[i-1])?speechText(ds[i-1].text).slice(-300):'';
+  const next=same(ds[i+1])?speechText(ds[i+1].text).slice(0,300):'';
+  return{tone:detectTone(inTextDir)||detectTone(dir),prev,next,dir};
+}
+
+// Distribution : genre et âge par personnage, devinés puis modifiables
+const CAST_F=/\b(M[ÈE]RE|MADAME|MME|MLLE|MADEMOISELLE|FILLE|FILLETTE|TANTE|S(Œ|OE)UR|REINE|PRINCESSE|DAME|FEMME|VOISINE|COMTESSE|MARQUISE|DUCHESSE|NOURRICE|SERVANTE|INFIRMI[ÈE]RE|MAMIE|GRAND-M[ÈE]RE|VEUVE|BARONNE|DIRECTRICE|MA[ÎI]TRESSE)\b/;
+const CAST_M=/\b(P[ÈE]RE|MONSIEUR|M\.|FILS|ONCLE|FR[ÈE]RE|ROI|PRINCE|HOMME|VOISIN|COMTE|MARQUIS|DUC|VALET|SERVITEUR|PAPI|GRAND-P[ÈE]RE|BARON|DIRECTEUR|MA[ÎI]TRE|GAR[ÇC]ON|CURÉ|ABBÉ|NOTAIRE|COMMISSAIRE|BRIGADIER|GENDARME)\b/;
+const CAST_ENFANT=/\b(ENFANTS?|PETITE?|B[ÉE]B[ÉE]|GAR[ÇC]ON|FILLETTE|GAMINE?|MINOT)\b/;
+const CAST_AGE=/\b(VIEUX|VIEILLE|GRAND-M[ÈE]RE|GRAND-P[ÈE]RE|MAMIE|PAPI|A[ÏI]EULE?|DOYENNE?)\b/;
+const NAMES_M_E=new Set(['TARTUFFE','CLÉANTE','VALÈRE','ORONTE','ALCESTE','PHILINTE','ARISTE','CHRYSALE','CLITANDRE','SGANARELLE','GÉRONTE','ARGANTE','LÉANDRE','OCTAVE','ACASTE','ORESTE','CLÉONTE','DORANTE','ÉRASTE','LYSANDRE','MASCARILLE','ANSELME','PANDOLFE','HORACE','ARNOLPHE','ALAIN','DANDIN','SOSIE','AMPHITRYON','DIAFOIRUS','THOMAS','FIGARO','BARTHOLO','BAZILE','BRID\'OISON','ALMAVIVA','RUY','DON','CYRANO','CHRISTIAN','RAGUENEAU','ANTOINE','MAXIME','JÉRÔME','JEROME','PIERRE','GEORGES','PHILIPPE','ALEXANDRE','BAPTISTE','JULES','THÉOPHILE','EUGÈNE','EUGENE','ÉTIENNE','ETIENNE','JÉRÉMIE','RÉMI','REMI','JOSÉ','ANDRÉ','ANDRE','RENÉ','RENE','AIMÉ','NOÉ','NOE','LUCA','LUKA','JOSHUA','ELIE','ÉLIE','ARISTIDE','FIRMIN','HONORÉ','STÉPHANE','STEPHANE','SYLVÈRE','ACHILLE','HERCULE','CYRILLE','GILLE','GILLES','FABRICE','MAURICE','BORIS','LOUIS','MATHIS','LÉONCE']);
+const NAMES_F_C=new Set(['INÈS','INES','AGNÈS','AGNES','MANON','MARION','ÉLISABETH','ELISABETH','JUDITH','RUTH','ESTHER','LOU','MAËL','NOUR','CARMEN','SUZON','LISON','GWEN','MIRIAM','MYRIAM','ALIX','BÉATRIX','BEATRIX','INGRID','ASTRID','SIGRID','KARINE','ISIS','IRIS','LILOU','NINON','JASMIN','YASMIN','RACHEL','MURIEL','ARIEL','ABIGAÏL','ABIGAIL','MAUD','GERTRUDE','EDITH','ÉDITH','SOLVEIG','ANAÏS','ANAIS','LOIS','THAÏS','THAIS','DORIS','FLEUR','CLAIR']);
+const _NM=new Set([...NAMES_M_E].map(roleKey)),_NF=new Set([...NAMES_F_C].map(roleKey));
+const _AMBIG=new Set(['CAMILLE','CLAUDE','DOMINIQUE','ALEX','CHARLIE','SASHA','SACHA','ANGE','MORGAN','LOU','MAEL']);
+function guessCast(name){
+  const k=voiceOf(name),cast={gender:'?',age:'adulte'};
+  if(CAST_AGE.test(k))cast.age='âgé';else if(CAST_ENFANT.test(k))cast.age='enfant';
+  if(CAST_F.test(k))cast.gender='F';
+  else if(CAST_M.test(k)||/(^|\s)M\.\s/.test(k))cast.gender='M';
+  else{
+    const w=k.split(/\s+/).pop()||'';
+    if(_AMBIG.has(w))cast.gender='?';
+    else if(_NM.has(w))cast.gender='M';
+    else if(_NF.has(w))cast.gender='F';
+    else if(/(E|A|Y)$/.test(w))cast.gender='F';
+    else if(/[BCDFGHJKLMNPQRSTVWXZOIU]$/.test(w))cast.gender='M';
+  }
+  return cast;
+}
+function getCast(role){
+  S.roleCast=S.roleCast||{};
+  return S.roleCast[role]||guessCast(role);
+}
+function setCast(role,field,val){
+  S.roleCast=S.roleCast||{};
+  S.roleCast[role]={...getCast(role),[field]:val};
+  // Nouvelle distribution : la voix de ce rôle est réattribuée
+  if(!isLockedRole(role)){delete S.voiceAssignments[role];TTS.autoAssign(S.play?.roles||[]);}
+  saveSettings();renderVoiceAssign();
+}
+// Rôles dont la voix est figée par les MP3 préchauffés (pièce embarquée)
+function isLockedRole(role){return S.play?.id==='orphelins-babouin-bundled'&&!!DEFAULT_VOICE_ASSIGNMENTS[role];}
+// Voix d'un rôle : la sienne, sinon celle du personnage dont c'est la « VOIX DE… », sinon le premier d'un groupe
+function voiceForRole(role){
+  if(S.voiceAssignments[role])return S.voiceAssignments[role];
+  const roles=S.play?.roles||[];
+  const v=voiceOf(role);
+  const owner=roles.find(r=>r.name!==role&&roleKey(r.name)===v);
+  if(owner&&S.voiceAssignments[owner.name])return S.voiceAssignments[owner.name];
+  const mem=roleMembers(role);
+  if(mem.length>1){const m=roles.find(r=>roleKey(r.name)===mem[0]);if(m&&S.voiceAssignments[m.name])return S.voiceAssignments[m.name];}
+  return '';
+}
+function redistributeVoices(){
+  if(!S.play)return;
+  S.play.roles.forEach(r=>{if(!isLockedRole(r.name))delete S.voiceAssignments[r.name];});
+  TTS.autoAssign(S.play.roles);
+  toast('🎭 Voix redistribuées selon les personnages');
+}
+
 // ════ TTS ════
 // ── ELEVENLABS TTS ──────────────────────────────────
 // API REST simple : POST /v1/text-to-speech/{voice_id}
@@ -1466,8 +1562,9 @@ function saveAZKey(){
 
 function resetVoiceAssign(){
   if(!S.play){ toast('Ouvre une pièce d\'abord'); return; }
-  // Forcer l'utilisation des IDs ElevenLabs définis dans DEFAULT_VOICE_ASSIGNMENTS
-  S.voiceAssignments = { ...DEFAULT_VOICE_ASSIGNMENTS };
+  if(S.play.id!=='orphelins-babouin-bundled'){ redistributeVoices(); return; }
+  // Pièce embarquée : revenir aux voix ElevenLabs des MP3 préchauffés
+  S.voiceAssignments = { ...S.voiceAssignments, ...DEFAULT_VOICE_ASSIGNMENTS };
   S.voiceProfiles = {};
   saveSettings();
   renderVoiceAssign();
@@ -1549,10 +1646,12 @@ function _azGetSynth(voiceId, k, region, rate){
 // Vider le pool quand la clé change
 function _azClearPool(){ _azSynthPool.forEach(v=>{try{v.synth.close();}catch{}});_azSynthPool.clear(); }
 
-async function _azFetch(text, voiceId){
+async function _azFetch(text, voiceId, ctx){
   const k=getAZKey();
   const region=getAZRegion();
-  const cacheKey='az||'+voiceId+'||'+text;
+  const style=AZ_TONE_STYLE[ctx?.tone]||'';
+  // az2 : audio généré à vitesse normale (la vitesse est appliquée à la lecture), avec le ton
+  const cacheKey='az2||'+voiceId+'||'+text+(style?'||'+style:'');
 
   // Toujours vérifier le cache d'abord (GitHub Pages, IndexedDB, mémoire)
   const cached=await audioCacheGet(cacheKey);
@@ -1567,13 +1666,13 @@ async function _azFetch(text, voiceId){
       const SpeechSDK = window.SpeechSDK;
       if(!SpeechSDK){ reject(new Error('SDK Azure non chargé — recharge la page')); return; }
 
-      const rate = parseFloat($('tts-speed')?.value||1);
-      const synthesizer = _azGetSynth(voiceId, k, region, rate);
-
-      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='fr-FR'>
-        <voice name='${voiceId}'>
-          <prosody rate='${Math.round((rate-1)*100)}%'>${text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</prosody>
-        </voice>
+      // Vitesse 1 à la génération : la vitesse choisie est appliquée une seule fois, à la lecture
+      const synthesizer = _azGetSynth(voiceId, k, region, 1);
+      const said=(speechText(text)||text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      // Un style inconnu de la voix est ignoré par Azure : la réplique est alors lue normalement
+      const body=style?`<mstts:express-as style='${style}'>${said}</mstts:express-as>`:said;
+      const ssml = `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xmlns:mstts='https://www.w3.org/2001/mstts' xml:lang='fr-FR'>
+        <voice name='${voiceId}'>${body}</voice>
       </speak>`;
 
       synthesizer.speakSsmlAsync(ssml,
@@ -1674,7 +1773,7 @@ playAudioBlob(blob, ()=>{ btn.textContent='▶ Tester'; btn.disabled=false; }, r
   }
 }
 
-async function _elFetch(text, voiceId){
+async function _elFetch(text, voiceId, ctx){
   const k = getELKey(); if(!k) throw new Error('Pas de clé');
   if(!text || !voiceId) throw new Error('text/voiceId manquant');
   const cacheKey = voiceId + '||' + text;
@@ -1683,21 +1782,28 @@ async function _elFetch(text, voiceId){
   if(cached) return cached;
   // Générer via ElevenLabs
   const rate = parseFloat($('tts-speed')?.value || 1);
-  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+  // Ton : plus d'expressivité et moins de stabilité sur les répliques chargées d'émotion
+  const tone = ctx?.tone || '';
+  const emo = tone && tone !== 'chuchote';
+  const payload = {
+    text: speechText(text) || text,
+    model_id: 'eleven_multilingual_v2',   // meilleure qualité, supporte le français
+    voice_settings:{
+      stability: emo ? 0.32 : 0.45,
+      similarity_boost: 0.80,
+      style: emo ? 0.45 : 0.20,
+      use_speaker_boost: true,
+      speed: 1, // la vitesse choisie est appliquée à la lecture, pas figée dans le MP3
+    },
+  };
+  // Continuité : les répliques voisines orientent l'intonation (réponse, enchaînement)
+  if (ctx?.prev) payload.previous_text = ctx.prev + (ctx.dir ? ' (' + ctx.dir + ')' : '');
+  else if (ctx?.dir) payload.previous_text = '(' + ctx.dir + ')';
+  if (ctx?.next) payload.next_text = ctx.next;
+  const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers:{ 'xi-api-key': k, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      text,
-      model_id: 'eleven_multilingual_v2',   // meilleure qualité, supporte le français
-      voice_settings:{
-        stability: 0.45,        // un peu de variation pour du théâtre
-        similarity_boost: 0.80,
-        style: 0.20,            // légère expressivité
-        use_speaker_boost: true,
-        speed: Math.max(0.7, Math.min(1.2, rate)), // ElevenLabs: 0.7–1.2
-      },
-      output_format: 'mp3_44100_128',
-    }),
+    body: JSON.stringify(payload),
   });
   if(!r.ok){
     const err = await r.json().catch(()=>({detail:'Erreur '+r.status}));
@@ -1800,7 +1906,7 @@ if (cachedBlob) {
     const azKey = getAZKey();
     if (isAzVoice && azKey) {
         try {
-            const blob = await _azFetch(lim, voiceId);
+            const blob = await _azFetch(lim, voiceId, opts._ctx);
             if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
 this._curAudio = playAudioBlob(blob, opts.onend, rate);
@@ -1815,7 +1921,7 @@ return;
     const isELVoice = _elVoices.some(v => v.voice_id === voiceId);
     if (elKey && isELVoice) {
         try {
-           const blob = await _elFetch(lim, voiceId);
+           const blob = await _elFetch(lim, voiceId, opts._ctx);
            if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
 this._curAudio = playAudioBlob(blob, opts.onend, rate);
@@ -1827,13 +1933,15 @@ return;
     }
     // 4. Dernier recours : Web Speech API
     if (!window.speechSynthesis) { opts.onend?.(); return; }
-    const u = new SpeechSynthesisUtterance(lim);
+    const u = new SpeechSynthesisUtterance(speechText(lim)||lim);
+    const wsTone = WS_TONE[opts._ctx?.tone] || null;
     const sv = this.voices.find(v => v.name === voiceId) || this.voices[0];
     if (sv) u.voice = sv;
     u.lang = 'fr-FR';
     const prof = opts._profile || null;
-    u.rate = parseFloat($('tts-speed')?.value || 1) * (prof?.rate || 1);
-    u.pitch = prof?.pitch || 1;
+    u.rate = parseFloat($('tts-speed')?.value || 1) * (prof?.rate || 1) * (wsTone?.rate || 1);
+    u.pitch = Math.min(2, (prof?.pitch || 1) * (wsTone?.pitch || 1));
+    if (wsTone) u.volume = wsTone.volume;
     const done = () => { clearInterval(this._ki); opts.onend?.(); };
     u.onend = done;
     u.onerror = ev => { clearInterval(this._ki); if (ev.error !== 'canceled') opts.onend?.(); };
@@ -1843,7 +1951,9 @@ return;
 
   speakRole(text,role,opts={}){
     const prof=S.voiceProfiles[role]||null;
-    this.speak(text,S.voiceAssignments[role]||'',{...opts,_profile:prof});
+    let ctx={tone:'',prev:'',next:''};
+    try{ctx=lineContext(text,role);}catch{}
+    this.speak(text,voiceForRole(role),{...opts,_profile:prof,_ctx:ctx});
   },
 
   stop(){
@@ -1854,42 +1964,46 @@ return;
   },
 
   autoAssign(roles){
+    // Distribution selon le personnage : genre et âge (devinés, modifiables dans les réglages)
     const useAZ=getAZKey()&&_azVoices.length>0;
     const useEL=getELKey()&&_elVoices.length>0;
-    let pool=[];
-    if(useAZ){
-      const azF=_azVoices.filter(v=>v.gender==='F');
-      const azM=_azVoices.filter(v=>v.gender==='M');
-      let fi=0,mi=0;
-      for(let i=0;i<Math.max(azF.length,azM.length)*2;i++){
-        if(i%3===1&&azM[mi])pool.push({id:azM[mi++].id,src:'az'});
-        else if(azF[fi])pool.push({id:azF[fi++].id,src:'az'});
-        else if(azM[mi])pool.push({id:azM[mi++].id,src:'az'});
-      }
-    }
-    if(useEL){
-      const elF=_elVoices.filter(v=>(v.labels?.gender||'').toLowerCase()==='female');
-      const elM=_elVoices.filter(v=>(v.labels?.gender||'').toLowerCase()==='male');
-      [...elF,...elM].forEach(v=>pool.push({id:v.voice_id,src:'el'}));
-    }
+    const pool=[];
+    if(useAZ)_azVoices.forEach(v=>pool.push({id:v.id,g:v.gender,age:/Eloise/i.test(v.id)?'enfant':'adulte'}));
+    if(useEL)_elVoices.forEach(v=>{
+      const g=(v.labels?.gender||'').toLowerCase(),a=(v.labels?.age||'').toLowerCase();
+      pool.push({id:v.voice_id,g:g==='female'?'F':g==='male'?'M':'?',age:/old|senior|âg/.test(a)?'âgé':/child|kid|young/.test(a)?'jeune':'adulte'});
+    });
+    const assignable=roles.filter(r=>!(roleMembers(r.name).length>1)&&!ALL_ROLES_RE.test(roleKey(r.name)));
     if(!pool.length){
+      // Voix du navigateur : on ne connaît pas leur genre, on joue sur la hauteur et le débit
       const sys=this.voices,sysLen=Math.max(sys.length,1);
-      roles.forEach((r,i)=>{
+      const prof=l=>VOICE_PROFILES.find(p=>p.label===l);
+      assignable.forEach((r,i)=>{
         if(!S.voiceAssignments[r.name])S.voiceAssignments[r.name]=sys[i%sysLen]?.name||'';
-        if(!S.voiceProfiles[r.name])S.voiceProfiles[r.name]=VOICE_PROFILES[i%VOICE_PROFILES.length];
+        if(!S.voiceProfiles[r.name]){
+          const c=getCast(r.name);
+          S.voiceProfiles[r.name]=c.age==='enfant'?prof('Enfant'):c.age==='âgé'?prof('Vieux'):c.gender==='M'?{label:'Masculin',pitch:.85,rate:.97}:c.gender==='F'?{label:'Féminin',pitch:1.2,rate:1}:prof('Neutre');
+        }
       });
       saveSettings();renderVoiceAssign();return;
     }
     const used=new Set(Object.values(S.voiceAssignments).filter(Boolean));
-    let pi=0;
-    roles.forEach((r,i)=>{
-      if(!S.voiceAssignments[r.name]){
-        let v=null;
-        for(let j=pi;j<pool.length;j++){if(!used.has(pool[j].id)){v=pool[j];pi=j+1;break;}}
-        if(!v)v=pool[i%pool.length];
-        if(v){S.voiceAssignments[r.name]=v.id;used.add(v.id);}
-      }
-      if(!S.voiceProfiles[r.name])S.voiceProfiles[r.name]=VOICE_PROFILES[i%VOICE_PROFILES.length];
+    const score=(v,c)=>{
+      let s=0;
+      if(c.gender!=='?'){ if(v.g===c.gender)s+=10; else if(v.g!=='?')s-=10; }
+      // Pour un enfant, une voix d'enfant compte plus que le genre
+      if(c.age==='enfant'){ if(v.age==='enfant')s+=22; else if(v.age==='jeune')s+=5; }
+      else if(v.age==='enfant')s-=12; // jamais une voix d'enfant pour un adulte
+      if(c.age==='âgé'&&v.age==='âgé')s+=4;
+      if(used.has(v.id))s-=5; // éviter deux personnages avec la même voix
+      return s;
+    };
+    assignable.forEach(r=>{
+      if(S.voiceAssignments[r.name])return;
+      const c=getCast(r.name);
+      let best=null,bs=-1e9;
+      pool.forEach(v=>{const s=score(v,c);if(s>bs){bs=s;best=v;}});
+      if(best){S.voiceAssignments[r.name]=best.id;used.add(best.id);}
     });
     saveSettings();renderVoiceAssign();
   },
@@ -1942,7 +2056,7 @@ const S={
 };
 
 function saveSettings(){
-  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceAssignments:S.voiceAssignments,voiceProfiles:S.voiceProfiles,blancLevel:S.blancLevel,autoChain:S.autoChain}));}catch{}
+  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceAssignments:S.voiceAssignments,voiceProfiles:S.voiceProfiles,roleCast:S.roleCast||{},blancLevel:S.blancLevel,autoChain:S.autoChain}));}catch{}
 }
 // Assignations de voix par défaut (Les Tréteaux du Babouin — voix.json)
 const DEFAULT_VOICE_ASSIGNMENTS = {
@@ -1976,6 +2090,7 @@ function loadSettings(){
     if(typeof d.blancLevel==='number')S.blancLevel=d.blancLevel;
     if(typeof d.autoChain==='boolean')S.autoChain=d.autoChain;
     if(d.voiceProfiles&&typeof d.voiceProfiles==='object')S.voiceProfiles=d.voiceProfiles;
+    if(d.roleCast&&typeof d.roleCast==='object')S.roleCast=d.roleCast;
     // Restaurer les assignations de voix (fix : était sauvegardé mais jamais rechargé)
     if(d.voiceAssignments&&typeof d.voiceAssignments==='object'&&Object.keys(d.voiceAssignments).length>0){
       S.voiceAssignments=d.voiceAssignments;
@@ -2294,8 +2409,10 @@ function setMode(m){
   if(m === 'blanc') updateBlancDisplay();
 }
 
-function renderVoiceAssign(){
-  const el=$('voice-assign-list');if(!el||!S.play)return;
+// Les deux listes (barre latérale et réglages) partagent le même rendu
+function renderVoiceAssign(){['voice-assign-list','voice-assign-list2'].forEach(_renderVoiceAssignIn);}
+function _renderVoiceAssignIn(listId){
+  const el=$(listId);if(!el||!S.play)return;
    // Voix verrouillées — les MP3 GitHub sont liés aux assignations de DEFAULT_VOICE_ASSIGNMENTS
   // Afficher en lecture seule pour éviter que les utilisateurs cassent le cache
   const voiceNames = {
@@ -2314,20 +2431,35 @@ function renderVoiceAssign(){
     'b6nVfb3l2zshrLZTvqbs': 'Sarah',
     'H1Y1umtVANCB20JRXWfL': 'Ruben',
   };
+  const locked=S.play.id==='orphelins-babouin-bundled';
+  const voiceLabel=id=>voiceNames[id]||(_azVoices.find(v=>v.id===id)?.name)||(_elVoices.find(v=>v.voice_id===id)?.name)||String(id||'').split('-').pop().replace('Neural','')||'voix du téléphone';
+  const sel=(role,field,val,opts)=>`<select data-cast="${esc(role)}" data-field="${field}" style="font-family:'Courier Prime',monospace;font-size:.62rem;background:var(--paper);border:1px solid var(--line);border-radius:1px;padding:.05rem .1rem;color:var(--ink-2)">${opts.map(([v,l])=>`<option value="${v}"${v===val?' selected':''}>${l}</option>`).join('')}</select>`;
   el.innerHTML=`
-    <div style="font-family:'Courier Prime',monospace;font-size:.6rem;color:var(--amber);background:rgba(168,112,32,.1);border:1px solid var(--amber);border-radius:2px;padding:.35rem .55rem;margin-bottom:.6rem;line-height:1.5">
+    ${locked?`<div style="font-family:'Courier Prime',monospace;font-size:.6rem;color:var(--amber);background:rgba(168,112,32,.1);border:1px solid var(--amber);border-radius:2px;padding:.35rem .55rem;margin-bottom:.6rem;line-height:1.5">
       🔒 Voix fixes — liées aux MP3 préchauffés
-    </div>
+    </div>`:`<div style="font-family:'Courier Prime',monospace;font-size:.6rem;color:var(--ink-3);margin-bottom:.45rem;line-height:1.5">
+      Indique le genre et l'âge de chaque personnage : l'app choisit une voix qui lui correspond.
+    </div>`}
     ${S.play.roles.map(r=>{
-      const voiceId=S.voiceAssignments[r.name]||DEFAULT_VOICE_ASSIGNMENTS[r.name]||'';
-      const voiceName=voiceNames[voiceId]||voiceId.split('-').pop().replace('Neural','') ||'?';
-      return`<div style="display:flex;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid var(--line-l)">
-        <div style="width:9px;height:9px;border-radius:50%;background:${r.color};flex-shrink:0"></div>
-        <span style="font-family:'Courier Prime',monospace;font-size:.7rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
-        <span style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3)">${esc(voiceName)}</span>
-        <button data-preview="${esc(r.name)}" style="background:none;border:1px solid var(--line);padding:.1rem .28rem;border-radius:1px;cursor:pointer;font-size:.65rem;color:var(--ink-3)">▶</button>
+      const isGroup=roleMembers(r.name).length>1||ALL_ROLES_RE.test(roleKey(r.name));
+      const fixed=locked&&!!DEFAULT_VOICE_ASSIGNMENTS[r.name];
+      const voiceId=voiceForRole(r.name)||(locked?DEFAULT_VOICE_ASSIGNMENTS[r.name]:'')||'';
+      const c=getCast(r.name);
+      const castUI=(fixed||isGroup)?'':`<div style="display:flex;gap:.25rem;margin:.15rem 0 0 1.05rem">
+          ${sel(r.name,'gender',c.gender,[['F','Femme'],['M','Homme'],['?','Indifférent']])}
+          ${sel(r.name,'age',c.age,[['enfant','Enfant'],['adulte','Adulte'],['âgé','Âgé']])}
+        </div>`;
+      return`<div style="padding:.28rem 0;border-bottom:1px solid var(--line-l)">
+        <div style="display:flex;align-items:center;gap:.4rem">
+          <div style="width:9px;height:9px;border-radius:50%;background:${r.color};flex-shrink:0"></div>
+          <span style="font-family:'Courier Prime',monospace;font-size:.7rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
+          <span style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3)">${isGroup&&!S.voiceAssignments[r.name]?'groupe':esc(voiceLabel(voiceId))}</span>
+          <button data-preview="${esc(r.name)}" style="background:none;border:1px solid var(--line);padding:.1rem .28rem;border-radius:1px;cursor:pointer;font-size:.65rem;color:var(--ink-3)">▶</button>
+        </div>${castUI}
       </div>`;
-    }).join('')}`;
+    }).join('')}
+    ${locked?'':`<button class="btn" onclick="redistributeVoices()" style="margin-top:.55rem;font-size:.68rem;padding:.3rem .7rem;width:100%">🎭 Redistribuer les voix</button>`}`;
+  el.querySelectorAll('select[data-cast]').forEach(s=>s.addEventListener('change',()=>setCast(s.dataset.cast,s.dataset.field,s.value)));
   el.querySelectorAll('button[data-preview]').forEach(btn=>{
     btn.addEventListener('click',()=>{
       const role=btn.dataset.preview;
@@ -5466,28 +5598,7 @@ function renderSettingsTab(tab){
   }
 }
 
-function renderVoiceAssignInSettings(){
-  const el=$('voice-assign-list2');
-  if(!el||!S.play) return;
-  const voiceNames={
-    'zPy2sgLU4pZ7Xrjh87uz':'Justine','M4DbUhGmKgKUc1GsJEHY':'Jonathan',
-    'O31r762Gb3WFygrEOGh0':'Victoria','MmLmgmAm7pKFUJBu1Lov':'Mélodie',
-    'obmcfXCePmPgsNsLIWIj':'Harmonie','m5U7XCsc8v988k2RJAqN':'Manon',
-    '1A1lOhlOFIlPyxQ8NgiG':'Solene','ZYOBieLaunTiQrTrvNQq':'Morgane',
-    'FvmvwvObRqIHojkEGh5N':'Adina','KmqhNPEmmOndTBOPk4mJ':'Lucie',
-    'Ka6yOFdNGhzFuCVW6VyO':'Emma','BUJMBsQ3Oq4cEeWSb48y':'Sébastien',
-    'b6nVfb3l2zshrLZTvqbs':'Sarah','H1Y1umtVANCB20JRXWfL':'Ruben',
-  };
-  el.innerHTML=S.play.roles.map(r=>{
-    const voiceId=S.voiceAssignments[r.name]||'';
-    const voiceName=voiceNames[voiceId]||'?';
-    return`<div style="display:flex;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid var(--line-l)">
-      <div style="width:9px;height:9px;border-radius:50%;background:${r.color};flex-shrink:0"></div>
-      <span style="font-family:'Courier Prime',monospace;font-size:.7rem;flex:1">${esc(r.name)}</span>
-      <span style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3)">🔒 ${esc(voiceName)}</span>
-    </div>`;
-  }).join('');
-}
+function renderVoiceAssignInSettings(){ _renderVoiceAssignIn('voice-assign-list2'); }
 
 function _isModeActive(modeId){
   if(modeId==='fil-rouge') return false;
