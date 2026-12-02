@@ -1,0 +1,41 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "sessions": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('createdBy').val() === auth.uid)",
+        "members": {
+          "$member": {
+            ".write": "auth != null && auth.uid === $member"
+          }
+        },
+        "playVersion": {
+          ".validate": "newData.isNumber()"
+        },
+        "notes": {
+          "$di": {
+            ".validate": "$di.matches(/^[0-9]+$/)",
+            "$author": {
+              ".write": "auth != null && auth.uid === $author",
+              ".validate": "newData.hasChildren(['text', 'at']) && newData.child('text').isString() && newData.child('text').val().length <= 2000 && newData.child('at').isNumber() && (!newData.child('author').exists() || (newData.child('author').isString() && newData.child('author').val().length <= 120))"
+            }
+          }
+        }
+      }
+    },
+    "shared_recordings": {
+      "$key": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('uploadedBy').val() === auth.uid)"
+      }
+    }
+  }
+}

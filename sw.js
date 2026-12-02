@@ -1,36 +1,98 @@
 // Service Worker — Italiennes
-// Permet le fonctionnement hors-ligne
+// Fonctionnement hors ligne :
+//  - réseau d'abord pour la page (index.html, manifest.json) → les mises à jour arrivent toujours,
+//    repli sur le cache si pas de connexion ;
+//  - cache d'abord pour les répliques pré-générées (tts_cache/*.mp3) ;
+//  - Google Fonts en stale-while-revalidate ;
+//  - aucune autre requête externe n'est interceptée (Firebase, ElevenLabs, Azure, workers.dev…).
 
-const CACHE = 'italiennes-v1';
+const CACHE = 'italiennes-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE)
+      .then(c => c.addAll(ASSETS))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
+function putInCache(req, res) {
+  if (res && (res.ok || res.type === 'opaque')) {
+    const copy = res.clone();
+    caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+  }
+  return res;
+}
+
+async function networkFirst(req, fallbackUrl) {
+  try {
+    const res = await fetch(req);
+    if (res.ok) putInCache(req, res);
+    return res;
+  } catch (err) {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true })
+      || (fallbackUrl && (await cache.match(fallbackUrl) || await cache.match('./')));
+    if (hit) return hit;
+    throw err;
+  }
+}
+
+async function cacheFirst(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(req);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) putInCache(req, res);
+  return res;
+}
+
+async function staleWhileRevalidate(req) {
+  const cache = await caches.open(CACHE);
+  const hit = await cache.match(req);
+  const net = fetch(req).then(res => putInCache(req, res)).catch(() => null);
+  if (hit) return hit;
+  const res = await net;
+  if (res) return res;
+  return Response.error();
+}
+
 self.addEventListener('fetch', e => {
-  // Pour les requêtes externes (ElevenLabs, Firebase) → réseau direct
-  if (!e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    caches.match(e.request).then(cached => {
-      if (cached) return cached;
-      return fetch(e.request).then(res => {
-        if (res.ok) {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => caches.match('./index.html'));
-    })
-  );
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  // Google Fonts : seule exception externe
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    e.respondWith(staleWhileRevalidate(req));
+    return;
+  }
+
+  // Toute autre requête externe → réseau direct, sans cache
+  if (url.origin !== self.location.origin) return;
+
+  // Répliques audio pré-générées : cache d'abord
+  if (/\/tts_cache\/[^/]+\.mp3$/i.test(url.pathname)) {
+    e.respondWith(cacheFirst(req));
+    return;
+  }
+
+  // Navigation, index.html, manifest.json : réseau d'abord
+  if (req.mode === 'navigate' || /\/(index\.html|manifest\.json)?$/i.test(url.pathname)) {
+    e.respondWith(networkFirst(req, './index.html'));
+    return;
+  }
+
+  // Autres ressources du même domaine : réseau d'abord avec repli cache
+  e.respondWith(networkFirst(req));
 });

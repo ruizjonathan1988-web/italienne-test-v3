@@ -1,0 +1,113 @@
+import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import commun
+import time, sys
+from playwright.sync_api import sync_playwright
+errors=[]; res={}
+def ok(name,cond,info=''):
+    res[name]=bool(cond); print(('OK  ' if cond else 'FAIL'),name,info)
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=commun.CHROME,args=['--no-sandbox'])
+    ctx=b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
+    ctx.route('**/*',lambda r: r.continue_() if r.request.url.startswith(('http://localhost','http://127.0.0.1')) else r.abort())
+    pg=ctx.new_page()
+    pg.on('pageerror',lambda e: errors.append(str(e)))
+    pg.on('console',lambda m: print(m.text[:600]) if m.text.startswith('STACK') else None)
+    pg.goto(commun.URL); pg.wait_for_timeout(1500); commun.injecter_sync(pg)
+    pg.evaluate("localStorage.removeItem('it.swipeNav');localStorage.setItem('it.welcomed','1');closeWelcome()")
+    pg.evaluate("openPlay('orphelins-babouin-bundled')"); pg.wait_for_timeout(1500)
+    pg.evaluate("selectRole('CHARLOTTE')"); pg.wait_for_timeout(800)
+    if pg.evaluate("!!document.getElementById('role-layer')"): pg.tap('#role-confirm-btn')
+    pg.wait_for_timeout(800)
+    print('rôles',pg.evaluate("S.myRoles"))
+    pg.evaluate("document.querySelectorAll('.role-layer,.modal').forEach(()=>{})")
+    print('screen:',pg.evaluate("document.querySelector('.screen.active')?.id"), 'mode',pg.evaluate("S.mode"),'n',pg.evaluate("S.dialogues.length"))
+    cdp=ctx.new_cdp_session(pg)
+    def touch(points):
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':points[0][0],'y':points[0][1]}]})
+        for (x,y) in points[1:]:
+            time.sleep(0.02)
+            cdp.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y}]})
+        cdp.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+    def swipe(x0,y0,x1,y1,n=8):
+        touch([(x0+(x1-x0)*i/n,y0+(y1-y0)*i/n) for i in range(n+1)])
+    def scr(t): print('  écran',t,pg.evaluate("document.querySelector('.screen.active')?.id"))
+    def center():
+        r=pg.evaluate("(()=>{const r=document.getElementById('script-view').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+        return r
+    pg.evaluate("S.lineIdx=10;_nav()"); pg.wait_for_timeout(700)
+    pg.evaluate("window._ss=[];const o=showScreen;window.showScreen=function(n){_ss.push(n+' '+new Error().stack.split('\\n').slice(2,5).join('|'));return o.apply(this,arguments)};addEventListener('popstate',()=>_ss.push('POPSTATE'))")
+    scr('début');cx,cy=center()
+    i0=pg.evaluate("S.lineIdx"); swipe(cx+120,cy,cx-120,cy); pg.wait_for_timeout(500)
+    scr('g');i1=pg.evaluate("S.lineIdx"); ok('balayage gauche +1',i1==i0+1,f'{i0}->{i1}')
+    pg.wait_for_timeout(700); cx,cy=center()
+    swipe(cx-120,cy,cx+120,cy); pg.wait_for_timeout(500)
+    scr('d');print(pg.evaluate('_ss'));i2=pg.evaluate("S.lineIdx"); ok('balayage droit -1',i2==i1-1,f'{i1}->{i2}')
+    pg.wait_for_timeout(700); cx,cy=center()
+    st0=pg.evaluate("document.getElementById('script-view').scrollTop")
+    swipe(cx+10,cy+150,cx-15,cy-150,n=12); pg.wait_for_timeout(800)
+    i3=pg.evaluate("S.lineIdx"); st1=pg.evaluate("document.getElementById('script-view').scrollTop")
+    ok('défilement vertical sans changement',i3==i2,f'{i2}->{i3} scrollTop {st0}->{st1}')
+    pg.screenshot(path='/tmp/italiennes-gestes-vertical.png')
+    print('dbg',pg.evaluate("[document.querySelector('.screen.active')?.id,[...document.querySelectorAll('.show')].map(e=>e.id||e.className)]"))
+    print('dbg',pg.evaluate("[innerHeight,document.getElementById('script-view').scrollTop,[...document.querySelectorAll('.s-line')].slice(5,16).map(e=>e.dataset.di+':'+Math.round(e.getBoundingClientRect().top))]"))
+    # double tap sur une ligne visible différente de la courante
+    di=pg.evaluate("""(()=>{const h=innerHeight;for(const el of document.querySelectorAll('.s-line')){const r=el.getBoundingClientRect();
+      if(r.top>150&&r.bottom<h-150&&+el.dataset.di!==S.lineIdx)return +el.dataset.di;}return -1})()""")
+    x,y=pg.evaluate(f"(()=>{{const r=document.getElementById('sl-{di}').getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(14,r.height/2)]}})()")
+    pg.evaluate("window._starts=[];const _sp=startPlay;startPlay=function(){_starts.push([S.lineIdx]);const r=_sp.apply(this,arguments);_starts[_starts.length-1].push(S.isPlaying);return r};0")
+    touch([(x,y)]); time.sleep(0.12); touch([(x,y)]); pg.wait_for_timeout(600)
+    st=pg.evaluate("[_starts,S.isPlaying,document.getElementById('toast').textContent]")
+    ok('double tap lance depuis la ligne',st[0] and st[0][0][0]==di and st[0][0][1] and st[1],f'di={di} -> {st}')
+    pg.evaluate("stopAll()"); pg.wait_for_timeout(300)
+    # tap simple : comportement inchangé (saute à la ligne, pas de lecture)
+    pg.wait_for_timeout(500)
+    di2=pg.evaluate("""(()=>{const h=innerHeight;for(const el of document.querySelectorAll('.s-line')){const r=el.getBoundingClientRect();
+      if(r.top>150&&r.bottom<h-150&&+el.dataset.di!==S.lineIdx)return +el.dataset.di;}return -1})()""")
+    x,y=pg.evaluate(f"(()=>{{const r=document.getElementById('sl-{di2}').getBoundingClientRect();return [r.left+r.width/2,r.top+Math.min(14,r.height/2)]}})()")
+    touch([(x,y)]); pg.wait_for_timeout(600)
+    st=pg.evaluate("[S.lineIdx,S.isPlaying]"); ok('tap simple = saut sans lecture',st[0]==di2 and not st[1],f'{di2} -> {st}')
+    # bouton ma prochaine réplique
+    pg.evaluate("S.lineIdx=0;_nav()"); pg.wait_for_timeout(300)
+    for k in range(3):
+        before=pg.evaluate("S.lineIdx")
+        pg.tap('#btn-my-cue'); pg.wait_for_timeout(300)
+        r=pg.evaluate("[S.lineIdx,isMyLine(S.dialogues[S.lineIdx].role),isMyLine(S.dialogues[S.lineIdx+1]?.role)]")
+        ok(f'prochaine réplique #{k+1}',r[0]>before and (not r[1]) and r[2],f'{before}->{r}')
+    # depuis une de mes répliques
+    mi=pg.evaluate("S.dialogues.findIndex((d,i)=>i>S.lineIdx&&isMyLine(d.role))")
+    pg.evaluate(f"S.lineIdx={mi};_nav()"); pg.tap('#btn-my-cue'); pg.wait_for_timeout(300)
+    r=pg.evaluate("[S.lineIdx,isMyLine(S.dialogues[S.lineIdx].role),isMyLine(S.dialogues[S.lineIdx+1]?.role)]")
+    ok('depuis ma réplique -> suivante',r[0]>mi and not r[1] and r[2],f'{mi}->{r}')
+    # pendant la lecture
+    pg.evaluate("startPlay()"); pg.wait_for_timeout(200)
+    b4=pg.evaluate("S.lineIdx"); pg.tap('#btn-my-cue'); pg.wait_for_timeout(500)
+    r=pg.evaluate("[S.lineIdx,S.isPlaying]"); ok('pendant la lecture, continue',r[0]>b4 and r[1],f'{b4}->{r}')
+    pg.evaluate("stopAll()")
+    # plus aucune réplique
+    last=pg.evaluate("S.dialogues.length-1"); pg.evaluate(f"S.lineIdx={last};_nav()"); pg.tap('#btn-my-cue'); pg.wait_for_timeout(300)
+    ok('toast fin',pg.evaluate("document.getElementById('toast').textContent").startswith('Plus aucune'),pg.evaluate("document.getElementById('toast').textContent"))
+    # réglage désactivé
+    pg.evaluate("S.lineIdx=10;_nav()"); pg.wait_for_timeout(500)
+    pg.evaluate("switchTab('reglages')"); pg.wait_for_timeout(400)
+    pg.evaluate("renderSettingsTab('session')"); pg.wait_for_timeout(300)
+    lbl=pg.evaluate("!!document.getElementById('sw-swipe-nav')")
+    pg.click('#sw-swipe-nav'); pg.wait_for_timeout(200)
+    ok('réglage enregistré',lbl and pg.evaluate("localStorage.getItem('it.swipeNav')")=='0' and pg.evaluate("document.getElementById('sw-swipe-nav').classList.contains('off')"))
+    pg.evaluate("switchTab('texte')"); pg.wait_for_timeout(700)
+    cx,cy=center(); a=pg.evaluate("S.lineIdx"); swipe(cx+120,cy,cx-120,cy); pg.wait_for_timeout(400)
+    ok('balayage désactivé',pg.evaluate("S.lineIdx")==a)
+    pg.evaluate("setSwipeNav(true)"); pg.wait_for_timeout(300); cx,cy=center()
+    swipe(cx+120,cy,cx-120,cy); pg.wait_for_timeout(400)
+    ok('balayage réactivé',pg.evaluate("S.lineIdx")==a+1)
+    # balayage commençant sur un bouton : rien
+    pg.wait_for_timeout(400); a=pg.evaluate("S.lineIdx")
+    bx=pg.evaluate("(()=>{const r=document.getElementById('fab-play').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,getComputedStyle(document.getElementById('fab-play')).display]})()")
+    print('fab',bx)
+    pg.evaluate("(()=>{const b=document.createElement('button');b.id='btn-test';b.textContent='test';b.style.cssText='position:absolute;left:150px;top:300px;width:100px;height:60px;z-index:999';document.getElementById('play-main').appendChild(b)})()")
+    a=pg.evaluate("S.lineIdx"); bx,by=pg.evaluate("(()=>{const r=document.getElementById('btn-test').getBoundingClientRect();return [r.left+r.width-5,r.top+r.height/2]})()"); print('  sous le doigt:',pg.evaluate(f"document.elementFromPoint({bx},{by}).id")); swipe(bx,by,bx-200,by); pg.wait_for_timeout(400)
+    ok('balayage depuis un bouton ignoré',pg.evaluate("S.lineIdx")==a)
+    pg.evaluate("document.getElementById('btn-test').remove()")
+    pg.evaluate("S.lineIdx=5;_nav()"); pg.wait_for_timeout(600)
+    pg.screenshot(path='/tmp/italiennes-gestes-lecture.png')
+    ok('0 pageerror',not errors,str(errors))
+    b.close()
+print('RESULTAT', 'TOUT OK' if all(res.values()) else 'ECHECS')
