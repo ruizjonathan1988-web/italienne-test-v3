@@ -8,6 +8,6 @@ python3 -m http.server "$PORT" >/dev/null 2>&1 & SRV=$!
 trap 'kill $SRV' EXIT
 sleep 1
 echo "== Parseur";  node tests/test_parseur.js | tail -1 || exit 1
-for t in general voix micro editeur gestes troupe preparer_voix; do
+for t in general voix micro editeur gestes troupe troupe_fiabilite preparer_voix; do
   echo "== $t"; timeout 600 python3 tests/test_$t.py 2>&1 | tail -4
 done

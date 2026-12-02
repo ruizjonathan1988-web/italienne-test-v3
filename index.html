@@ -3602,11 +3602,11 @@ async function saveEditor(){
     const dmap=remapDialogueIdx(oldD,newD);
     Object.entries(dmap).forEach(([o,n])=>{if(oldD[o].cut)newD[n].cut=true;});
     updated.editedAt=Date.now();
-    await remapLocalPlayData(updated.id,dmap,newD.length);
+    const rres=await remapLocalPlayData(updated.id,dmap,newD.length);
     S.lineIdx=Math.min(S.lineIdx,Math.max(0,dlg-1));
     await DB.put('plays',updated);const idx=S.plays.findIndex(p=>p.id===updated.id);if(idx>=0)S.plays[idx]=updated;
     const keepRoles=[...(S.myRoles||[])];
-    loading(false);await openPlay(updated.id,{myRoles:keepRoles});toast(`✓ ${dlg} répliques · ${updated.roles.length} perso`);
+    loading(false);await openPlay(updated.id,{myRoles:keepRoles});toast(`✓ ${dlg} répliques · ${updated.roles.length} perso`+_recBilan(rres),_recBilan(rres)?4500:2600);
   }catch(e){loading(false);toast('Erreur : '+e.message);}
 }
 $('btn-editor-back').addEventListener('click',()=>{if(S.play){showScreen('play');closeSidebar();}else showScreen('library');});
@@ -4688,11 +4688,14 @@ async function fbSaveProgress(playId, lineIdx){
 async function fbUploadRecording(blob, key){
   if(!FB_ST)return null;
   try{
-    const ref = FB_ST.ref(`recordings/${FB_UID}/${key}.webm`);
+    // Nom de fichier unique : un enregistrement rattaché à une autre réplique (nouvelle version
+    // du texte) garde son fichier d'origine, qu'un nouvel enregistrement ne doit pas écraser
+    const path = `recordings/${FB_UID}/${key}-${Date.now().toString(36)}.webm`;
+    const ref = FB_ST.ref(path);
     await ref.put(blob, {contentType:'audio/webm'});
     const url = await ref.getDownloadURL();
     // Stocker la référence dans DB
-    await FB.ref(fbPath('recordings',key)).set({url, uploadedAt:Date.now(), key});
+    await FB.ref(fbPath('recordings',key)).set({url, uploadedAt:Date.now(), key, path});
     return url;
   }catch(e){ console.warn('fbUploadRecording:',e.message); return null; }
 }
@@ -4716,9 +4719,11 @@ async function fbListRecordings(){
 async function fbDeleteRecording(key){
   if(!FB)return;
   try{
+    // Le fichier peut porter une autre clé que l'entrée (enregistrement rattaché) : champ path
+    const v=(await FB.ref(fbPath('recordings',key)).once('value')).val();
     await FB.ref(fbPath('recordings',key)).remove();
     if(FB_ST){
-      await FB_ST.ref(`recordings/${FB_UID}/${key}.webm`).delete().catch(()=>{});
+      await FB_ST.ref(v?.path||`recordings/${FB_UID}/${key}.webm`).delete().catch(()=>{});
     }
   }catch{}
 }
@@ -4728,21 +4733,34 @@ async function fbDeleteRecording(key){
 async function fbCreateSession(code, playId){
   if(!FB)return false;
   try{
-    const ex=await FB.ref(fbSharedPath(code)).once('value');
-    if(ex.exists()&&ex.val().createdBy!==FB_UID)return false; // code déjà pris par quelqu'un d'autre
-    const p=S.play;
-    await FB.ref(fbSharedPath(code)).set({
-      playId, createdBy:FB_UID, createdAt:Date.now(),
-      playVersion:1, updatedAt:Date.now(),
+    const ex=(await FB.ref(fbSharedPath(code)).once('value')).val();
+    if(ex&&ex.createdBy!==FB_UID)return 0; // code déjà pris par quelqu'un d'autre
+    const p=S.play,now=Date.now();
+    const fields={
+      playId, createdBy:FB_UID, updatedAt:now,
       title: p?.title||'', roles: p?.roles?.map(r=>r.name)||[],
       // Copie de la pièce dans la session : les membres la téléchargent d'ici
-      play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,voices:_playVoicesSnapshot(p)}:null,
-    });
+      play: p?troupePlayPayload(p):null,
+    };
+    let ver=1;
+    if(ex){
+      // Session déjà à moi : update() des champs seulement, members et notes sont gardés.
+      // Nouvelle version pour que les membres reçoivent la pièce publiée.
+      ver=(ex.playVersion||0)+1;
+      await FB.ref(fbSharedPath(code)).update({...fields,playVersion:ver});
+      if(ex.playId===playId&&ex.play?.lines&&p){
+        const oldD=Object.values(ex.play.lines).filter(l=>l&&l.type==='dialogue');
+        await troupeTxNotes(code,remapDialogueIdx(oldD,p.lines.filter(l=>l.type==='dialogue')),null)
+          .catch(e=>console.warn('[Troupe] notes:',e.message));
+      }
+    }else{
+      await FB.ref(fbSharedPath(code)).set({...fields,createdAt:now,playVersion:1});
+    }
     // Écouter les rejoins
     watchSessionMembers(code);
     toast('☁ Session partagée dans le cloud');
-    return true;
-  }catch(e){ toast('Erreur session: '+e.message); return false; }
+    return ver;
+  }catch(e){ toast('Erreur session: '+e.message); return 0; }
 }
 
 // Compteur de membres : mémorisé pour survivre aux re-rendus de l'écran Partage
@@ -4778,10 +4796,12 @@ async function fbJoinSession(code){
 async function fbUploadRecordingShared(blob, key){
   if(!FB_ST)return null;
   try{
-    const ref = FB_ST.ref(`shared_recordings/${key}.webm`);
+    // Nom de fichier unique (voir fbUploadRecording)
+    const path = `shared_recordings/${key}-${Date.now().toString(36)}.webm`;
+    const ref = FB_ST.ref(path);
     await ref.put(blob, {contentType:'audio/webm'});
     const url = await ref.getDownloadURL();
-    await FB.ref(`shared_recordings/${key}`).set({url, uploadedAt:Date.now(), uploadedBy:FB_UID});
+    await FB.ref(`shared_recordings/${key}`).set({url, uploadedAt:Date.now(), uploadedBy:FB_UID, path});
     return url;
   }catch(e){ console.warn('fbUploadRecordingShared:', e.message); return null; }
 }
@@ -4848,8 +4868,10 @@ async function renderEnregistrements(){
     const di=parts[parts.length-1];
     const play=S.plays.find(p=>p.id===playId);
     const playName=play?play.title:'Pièce inconnue';
-    const dlg=play?.lines.filter(l=>l.type==='dialogue')[parseInt(di)];
-    const label=dlg?`${dlg.role} : "${dlg.text.slice(0,40)}${dlg.text.length>40?'…':''}"`:('Réplique '+di);
+    const dlg=/^\d+$/.test(di)?play?.lines.filter(l=>l.type==='dialogue')[parseInt(di)]:null;
+    // Clé « orphelin » : réplique retirée du texte par une nouvelle version (voir remapRecordings)
+    const orph=/^orphelin(\d+)/.exec(di);
+    const label=dlg?`${dlg.role} : "${dlg.text.slice(0,40)}${dlg.text.length>40?'…':''}"`:orph?`Réplique retirée du texte (ancienne n° ${parseInt(orph[1])+1})`:('Réplique '+di);
     const isCloud=fbKeys.includes(k)&&!localKeys.includes(k);
     const isLocal=localKeys.includes(k);
     const badge=fbKeys.includes(k)?'☁':'📱';
@@ -4886,26 +4908,47 @@ async function deleteEnreg(key){
 // generateSessionCode — crée aussi la session Firebase
 async function generateSessionCode(){
   const words=['THÉÂTRE','SCÈNE','RIDEAU','ACTEUR','RAMPE','PLATEAU','COULISSE','TEXTE','RÉPLIQUE','TROUPE'];
-  let code='';
+  // Ancienne session de cet appareil sur la même pièce : ses notes partagées suivent
+  // dans la nouvelle (rattachées au texte publié maintenant, auteurs inchangés)
+  const prev=troupeMeta();let prevNotes=null;
+  if(S.play&&FB&&prev&&prev.createdBy===FB_UID&&prev.playId===S.play.id){
+    try{
+      const o=(await FB.ref(fbSharedPath(prev.code)).once('value')).val();
+      if(o?.notes){
+        const oldD=o.play?.lines?Object.values(o.play.lines).filter(l=>l&&l.type==='dialogue'):null;
+        prevNotes=_remapSharedNotes(o.notes,oldD?remapDialogueIdx(oldD,S.play.lines.filter(l=>l.type==='dialogue')):null);
+      }
+    }catch(e){console.warn('[Troupe] ancienne session:',e.message);}
+  }
+  let code='',ver=1;
   for(let essai=0;essai<6;essai++){
     const w=words[Math.floor(Math.random()*words.length)];
     const n=Math.floor(1000+Math.random()*9000);
     code=w+n;
     if(!(S.play && FB))break;
-    if(await fbCreateSession(code, S.play.id))break;
+    if(code===prev?.code){code='';continue;} // un nouveau code, vraiment
+    ver=await fbCreateSession(code, S.play.id);
+    if(ver)break;
     code='';
   }
   if(!code){toast('Impossible de créer la session, réessaie');return;}
+  let copied=0;
+  if(prevNotes&&Object.keys(prevNotes).length){
+    try{
+      await troupeTxNotes(code,null,prevNotes);
+      copied=Object.values(prevNotes).reduce((a,b)=>a+Object.keys(b).length,0);
+    }catch(e){toast('Notes de la troupe non recopiées : '+e.message,4000);}
+  }
   localStorage.setItem('it.session_code',code);
   if(S.play&&FB){
-    // Le créateur est à jour de la version 1 qu'il vient de publier
-    S.play.sessionVersion=1;S.play.sessionPushedAt=Date.now();
+    // Le créateur est à jour de la version qu'il vient de publier
+    S.play.sessionVersion=ver;S.play.sessionPushedAt=Date.now();
     await DB.put('plays',S.play);
-    troupeSetMeta({code,playId:S.play.id,createdBy:FB_UID,playVersion:1});
+    troupeSetMeta({code,playId:S.play.id,createdBy:FB_UID,playVersion:ver});
     troupeAttach();
   }
   renderPartage();
-  toast('Code : '+code);
+  toast('Code : '+code+(copied?` · ${copied} note${copied>1?'s':''} de la troupe reprise${copied>1?'s':''}`:''));
 }
 
 // joinSession — récupère les infos de la pièce depuis Firebase si disponible
@@ -5089,6 +5132,89 @@ async function remapLocalPlayData(playId,map,newCount){
   for(const b of bms){const n=map[b.lineIdx];if(n!==undefined)await DB.put('bookmarks',{...b,id:`${playId}_${n}`,lineIdx:n});}
   const pos=await DB.get('positions',playId);
   if(pos){res.lineIdx=_remapPos(pos.lineIdx,map,newCount);await DB.put('positions',{id:playId,lineIdx:res.lineIdx});}
+  const rec=await remapRecordings(playId,map);
+  res.recMoved=rec.moved;res.recOrphans=rec.orphans;res.recCloudFailed=rec.cloudFailed;
+  return res;
+}
+// Fin du toast de bilan : enregistrements dont la réplique a disparu (jamais supprimés)
+function _recBilan(res){
+  const n=res?.recOrphans||0;
+  return(n?` · ${n} enregistrement${n>1?'s':''} sans réplique correspondante (gardé${n>1?'s':''} dans Enregistrements)`:'')+
+    (res?.recCloudFailed?' · enregistrements du cloud non rattachés (hors ligne)':'');
+}
+
+// ── Enregistrements vocaux : clés rec_{playId}_{di}, rattachées comme les notes
+// En local (localStorage), dans le cloud de l'appareil (users/{uid}/recordings) et dans
+// shared_recordings pour ceux que l'appareil a déposés. Le fichier audio n'est ni recopié
+// ni retéléchargé : l'entrée garde son URL et le chemin du fichier (champ path).
+// Réplique introuvable : l'enregistrement est conservé sous une clé « orpheline »
+// rec_{playId}_orphelin{ancienDi}-{horodatage}, pour ne pas rester accroché à la réplique
+// qui occupe désormais son ancien index (ni être écrasé par un enregistrement qu'on y rattache).
+function _recDi(key,playId){
+  const pre=`rec_${playId}_`;
+  if(!key||!key.startsWith(pre))return null;
+  const r=key.slice(pre.length);
+  return /^\d+$/.test(r)?parseInt(r):null;
+}
+function _avecDelai(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('délai dépassé')),ms))]);}
+async function remapRecordings(playId,map){
+  const res={moved:0,orphans:0,cloudFailed:false};
+  const pre=`rec_${playId}_`;
+  const local=new Set();
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(_recDi(k,playId)!==null)local.add(k);}
+  let cloud={};
+  if(FB&&FB_UID){
+    try{cloud=(await _avecDelai(FB.ref(fbPath('recordings')).once('value'),6000)).val()||{};}
+    catch(e){res.cloudFailed=true;console.warn('[Enregistrements] lecture cloud:',e.message);}
+  }
+  const keys=new Set([...local,...Object.keys(cloud).filter(k=>_recDi(k,playId)!==null)]);
+  const stamp=Date.now().toString(36),ren={};
+  keys.forEach(k=>{
+    const di=_recDi(k,playId),n=map[di];
+    if(n===undefined){ren[k]=`${pre}orphelin${di}-${stamp}`;res.orphans++;}
+    else if(n!==di){ren[k]=pre+n;res.moved++;}
+  });
+  const olds=Object.keys(ren);
+  if(!olds.length)return res;
+  // Local : tout lire, retirer les anciennes clés, puis écrire les nouvelles (la place libérée
+  // suffit). Le rattachement est injectif : aucune nouvelle clé n'écrase un autre enregistrement.
+  const data={};olds.forEach(k=>{if(local.has(k))data[k]=localStorage.getItem(k);});
+  Object.keys(data).forEach(k=>localStorage.removeItem(k));
+  Object.entries(data).forEach(([k,v])=>{
+    try{localStorage.setItem(ren[k],v);}
+    catch(e){try{localStorage.setItem(k,v);}catch{}console.warn('[Enregistrements] rattachement local:',e.message);}
+  });
+  if(!FB||!FB_UID||res.cloudFailed)return res;
+  // Cloud de l'appareil : une seule mise à jour multi-chemins, URL et fichier inchangés
+  // Deux passes : d'abord libérer les anciennes clés, puis remplir les nouvelles, pour qu'une
+  // chaîne (5 → 6, 6 → 7) ne remette pas à null une clé qui vient d'être remplie
+  const upd={};
+  olds.forEach(k=>{if(cloud[k])upd[k]=null;});
+  olds.forEach(k=>{const v=cloud[k];if(v)upd[ren[k]]={...v,key:ren[k],path:v.path||`recordings/${FB_UID}/${k}.webm`};});
+  if(Object.keys(upd).length){
+    try{await _avecDelai(FB.ref(fbPath('recordings')).update(upd),6000);}
+    catch(e){res.cloudFailed=true;console.warn('[Enregistrements] rattachement cloud:',e.message);}
+  }
+  // Partagés avec la troupe : seulement ceux déposés par cet appareil, et sans jamais
+  // écraser l'enregistrement d'un autre membre déjà rangé sous la nouvelle clé
+  try{
+    const lire=k=>_avecDelai(FB.ref(`shared_recordings/${k}`).once('value'),6000).then(s=>s.val()).catch(()=>null);
+    const mine={};
+    for(const k of olds){const v=await lire(k);if(v&&v.uploadedBy===FB_UID)mine[k]=v;}
+    // Cible libre, ou occupée par un de mes enregistrements qui part lui aussi ailleurs
+    let moves=[];
+    for(const k of Object.keys(mine)){
+      if(mine[ren[k]]||!(await lire(ren[k])))moves.push(k);
+    }
+    for(let stable=false;!stable;){
+      const set=new Set(moves),next=moves.filter(k=>!mine[ren[k]]||set.has(ren[k]));
+      stable=next.length===moves.length;moves=next;
+    }
+    const sh={};
+    moves.forEach(k=>{sh[k]=null;});
+    moves.forEach(k=>{sh[ren[k]]={...mine[k],path:mine[k].path||`shared_recordings/${k}.webm`};});
+    if(moves.length)await _avecDelai(FB.ref('shared_recordings').update(sh),6000);
+  }catch(e){console.warn('[Enregistrements] rattachement partagé:',e.message);}
   return res;
 }
 
@@ -5096,6 +5222,37 @@ async function remapLocalPlayData(playId,map,newCount){
 function troupePlayPayload(p){
   // JSON : retire les valeurs undefined, refusées par Firebase
   return JSON.parse(JSON.stringify({id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,voices:_playVoicesSnapshot(p)}));
+}
+// Notes partagées : sessions/{code}/notes/{di}/{uid}. Transaction sur le nœud notes :
+// la fonction est rejouée sur l'état réel du serveur si quelqu'un écrit entre-temps, donc
+// une note publiée par un membre pendant le déplacement est prise en compte, jamais écrasée.
+// map : ancien index → nouvel index (null : aucun déplacement). Comme avant, la note d'une
+// réplique supprimée du texte disparaît (le membre la perd aussi de sa copie locale).
+// add : notes à ajouter aux index donnés, sans écraser une note existante du même auteur.
+function _remapSharedNotes(notes,map){
+  const out={};
+  Object.entries(notes||{}).forEach(([k,byUid])=>{
+    if(!byUid||typeof byUid!=='object')return;
+    const n=map?map[k]:k;if(n===undefined)return;
+    out[n]={...(out[n]||{}),...byUid};
+  });
+  return out;
+}
+async function troupeTxNotes(code,map,add){
+  if(!FB)return;
+  await FB.ref(fbSharedPath(code,'notes')).transaction(cur=>{
+    const out=_remapSharedNotes(cur,map);
+    Object.entries(add||{}).forEach(([di,byUid])=>{
+      Object.entries(byUid||{}).forEach(([uid,n])=>{
+        if(!n)return;
+        out[di]=out[di]||{};
+        if(!out[di][uid])out[di][uid]=n;
+      });
+    });
+    // Jamais d'abandon (undefined) : au premier passage, cur peut venir d'un cache vide ;
+    // renvoyer une valeur force le SDK à rejouer sur l'état réel du serveur
+    return Object.keys(out).length?out:null;
+  });
 }
 async function troupePushVersion(){
   const code=localStorage.getItem('it.session_code');
@@ -5110,19 +5267,18 @@ async function troupePushVersion(){
     const oldD=Object.values(s.play?.lines||{}).filter(l=>l&&l.type==='dialogue');
     const map=remapDialogueIdx(oldD,p.lines.filter(l=>l.type==='dialogue'));
     const upd={play:troupePlayPayload(p),playVersion:ver,updatedAt:Date.now(),title:p.title||'',roles:p.roles.map(r=>r.name)};
-    // Les notes partagées suivent leurs répliques dans la nouvelle version
-    if(s.notes){
-      const nn={};
-      Object.entries(s.notes).forEach(([k,byUid])=>{const n=map[k];if(n!==undefined&&byUid)nn[n]={...(nn[n]||{}),...byUid};});
-      upd.notes=Object.keys(nn).length?nn:null;
-    }
+    // Les notes ne font plus partie de cette écriture : elles sont déplacées ensuite par une
+    // transaction, qui relit l'état réel (une note écrite pendant l'envoi n'est pas perdue)
     await FB.ref(fbSharedPath(code)).update(upd);
+    let notesOk=true;
+    try{await troupeTxNotes(code,map,null);}
+    catch(e){notesOk=false;console.warn('[Troupe] notes:',e.message);}
     p.sessionVersion=ver;p.sessionPushedAt=Date.now();
     await DB.put('plays',p);
     const m=troupeMeta()||{code,playId:p.id,createdBy:FB_UID};
     m.playVersion=ver;troupeSetMeta(m);
     loading(false);
-    toast(`📤 Version ${ver} envoyée à la troupe`);
+    toast(`📤 Version ${ver} envoyée à la troupe`+(notesOk?'':' · notes partagées non déplacées (retrouvées par leur texte)'),notesOk?2600:4500);
     renderPartage();
   }catch(e){loading(false);toast('Envoi impossible : '+e.message);}
 }
@@ -5200,7 +5356,7 @@ async function troupeApplyVersion(){
     else renderLibrary();
     loading(false);
     const lost=res.notesBefore-res.notesAfter;
-    toast(`✓ Texte mis à jour (version ${ver})`+(lost>0?` · ${lost} note${lost>1?'s':''} sans réplique correspondante`:''),4000);
+    toast(`✓ Texte mis à jour (version ${ver})`+(lost>0?` · ${lost} note${lost>1?'s':''} sans réplique correspondante`:'')+_recBilan(res),4500);
   }catch(e){loading(false);toast('Mise à jour impossible : '+e.message);}
 }
 async function troupeReloadOpenPlay(play,lineIdx){
