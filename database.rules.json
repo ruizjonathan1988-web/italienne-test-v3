@@ -16,6 +16,18 @@
           "$member": {
             ".write": "auth != null && auth.uid === $member"
           }
+        },
+        "playVersion": {
+          ".validate": "newData.isNumber()"
+        },
+        "notes": {
+          "$di": {
+            ".validate": "$di.matches(/^[0-9]+$/)",
+            "$author": {
+              ".write": "auth != null && auth.uid === $author",
+              ".validate": "newData.hasChildren(['text', 'at']) && newData.child('text').isString() && newData.child('text').val().length <= 2000 && newData.child('at').isNumber() && (!newData.child('author').exists() || (newData.child('author').isString() && newData.child('author').val().length <= 120))"
+            }
+          }
         }
       }
     },

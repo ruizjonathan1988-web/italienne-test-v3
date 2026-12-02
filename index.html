@@ -214,6 +214,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 /* ── NOTES ── */
 .s-line.has-note::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:0 1px 1px 0}
 .note-dot{position:absolute;right:.6rem;top:.32rem;width:8px;height:8px;border-radius:50%;cursor:pointer;z-index:2}
+/* Troupe : coupes et notes partagées */
+.s-line.is-cut{opacity:.55}
+.s-line.is-cut .s-text{text-decoration:line-through;text-decoration-color:var(--red);color:var(--ink-4)}
+.cut-badge{font-family:'Courier Prime',monospace;font-size:.56rem;letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-left:.45rem;font-style:normal}
+.shared-notes{margin-top:.3rem;display:flex;flex-direction:column;gap:.2rem}
+.shared-note{font-size:.78rem;line-height:1.4;color:var(--ink-2);background:rgba(70,110,160,.10);border-left:3px dashed #4A6E9A;border-radius:0 4px 4px 0;padding:.22rem .45rem}
+.shared-note .sn-author{font-family:'Courier Prime',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.06em;color:#4A6E9A;margin-right:.25rem}
+.note-share-row{display:flex;align-items:center;gap:.45rem;font-size:.82rem;margin-bottom:.3rem;cursor:pointer}
+.note-share-row.disabled{opacity:.45;cursor:not-allowed}
+.note-share-hint{font-size:.7rem;color:var(--ink-3);font-style:italic;margin-bottom:.6rem;min-height:.2rem}
 /* ── SEARCH HIGHLIGHT ── */
 .s-text mark{background:rgba(168,112,32,.35);border-radius:1px;padding:0}
 .s-text mark.current-match{background:rgba(168,112,32,.75);color:var(--paper)}
@@ -1118,6 +1128,8 @@ body.has-tabs .play-header{padding:.35rem .68rem}
         <button class="note-color-btn" data-color="#DDA0DD" style="background:#DDA0DD;border:2px solid transparent;padding:.3rem .7rem;border-radius:2px;cursor:pointer" onclick="selectNoteColor(this,'#DDA0DD')">●</button>
       </div>
       <textarea id="note-text" class="txt-input" placeholder="Votre note (intention de jeu, rappel…)" style="min-height:80px;margin-bottom:.7rem"></textarea>
+      <label class="note-share-row" id="note-share-row"><input type="checkbox" id="note-share"> <span>👥 Partager avec la troupe</span></label>
+      <div class="note-share-hint" id="note-share-hint"></div>
       <div style="display:flex;gap:.5rem">
         <button class="btn primary" style="flex:1" onclick="saveNote()">✓ Sauvegarder</button>
         <button class="btn" id="notes-listen-btn" style="display:none" onclick="playRecording(_noteCurrentDi);closeNote()">▶ Écouter</button>
@@ -2320,6 +2332,8 @@ const _mb1=$('mode-badge');if(_mb1)_mb1.textContent=MODES.find(m=>m.id===S.mode)
     TTS.autoAssign(play.roles);
   if(!S._scrubInited){S._scrubInited=true;initScrubber();}
     startSession().catch(()=>{});
+  // Troupe : notes partagées de la session et version du texte en attente
+  troupeAttachNotes();troupeCheckPending();
 
   // Lance le préchargement silencieux des MP3 après l'ouverture
   setTimeout(() => preloadAllAudio(), 2000);
@@ -2516,7 +2530,8 @@ function navigate(delta){
     }
     _nav();return;
   }
-  const n=S.lineIdx+delta;
+  let n=S.lineIdx+delta;
+  while(n>=0&&n<S.dialogues.length&&S.dialogues[n].cut)n+=delta; // les coupes sont sautées
   if(n<0||n>=S.dialogues.length)return;
   S.lineIdx=n;
   if(S.isPlaying){TTS.stop();_nav();setTimeout(playStep,200);return;}
@@ -2525,8 +2540,10 @@ function navigate(delta){
 function jumpScene(si){const fi=S.dialogues.findIndex(d=>d.scIdx===si);const fi2=fi>=0?fi:S.dialogues.findIndex(d=>d.scIdx>=si);if(fi2>=0){S.lineIdx=fi2;_nav();}}
 function jumpLine(di){S.lineIdx=di;_nav();}
 function jumpRandom(){
-  if(!S.dialogues.length)return;
-  S.lineIdx=Math.floor(Math.random()*S.dialogues.length);
+  // Tirage parmi les répliques non coupées
+  const live=S.dialogues.map((d,i)=>d.cut?-1:i).filter(i=>i>=0);
+  if(!live.length)return;
+  S.lineIdx=live[Math.floor(Math.random()*live.length)];
   _navHistory.push(S.lineIdx);
   if(_navHistory.length>50)_navHistory.shift(); // limiter la taille
   _navFuture=[];
@@ -2632,10 +2649,12 @@ function highlightSearch(text,di){
 function renderScript(){
   if(!S.play)return;
   const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
+  const cutsVisible=showCuts();
   let html='';
   S.play.lines.forEach(line=>{
     if(line.type==='scene'){html+=`<div class="scene-hd">${esc(line.text)}</div>`;return;}
     if(line.type==='direction'){html+=`<div class="s-dir">${esc(line.text)}</div>`;return;}
+    if(line.cut&&!cutsVisible)return; // coupes masquées (réglage « Afficher les coupes »)
     const isMe=isMyLine(line.role),color=roleMap[line.role]||'#8A1818';
     const di=line.dIdx,cur=di===S.lineIdx,bm=S.bookmarks.has(di);
     const note=S.notes[di];
@@ -2655,14 +2674,14 @@ function renderScript(){
     const noteDot=note?`<div class="note-dot" style="background:${note.color||'var(--amber)'}" onclick="event.stopPropagation();openNote(${di})" title="${esc(note.text.slice(0,30))}"></div>`:'';
     // Note border
     const noteBorder=note&&note.color?`border-left-color:${note.color}!important`:'' ;
-    const cls=['s-line',cur?'current':'',isMe?'is-me':'',bm?'bookmarked':'',note?'has-note':''].filter(Boolean).join(' ');
+    const cls=['s-line',cur?'current':'',isMe?'is-me':'',bm?'bookmarked':'',note?'has-note':'',line.cut?'is-cut':''].filter(Boolean).join(' ');
     html+=`<div class="${cls}" id="sl-${di}" data-di="${di}" onclick="jumpLine(${di})"
         ontouchstart="this._lpt=Date.now()"
    ontouchend="if(Date.now()-this._lpt>700&&${di}===S.lineIdx){event.preventDefault();showLineMenu(${di});}"
          ontouchend="if(Date.now()-this._lpt>900){event.preventDefault();showLineMenu(${di});}"
           oncontextmenu="event.preventDefault();showLineMenu(${di})" ${note?`style="${noteBorder}"`:''}>
-      <div class="s-role" style="color:${color}">${esc(line.role)}</div>
-      ${noteDot}${textHtml}</div>`;
+      <div class="s-role" style="color:${color}">${esc(line.role)}${line.cut?'<span class="cut-badge">✂ coupé</span>':''}</div>
+      ${noteDot}${textHtml}${renderSharedNotes(di)}</div>`;
   });
   $('script-view').innerHTML=html;
 }
@@ -2788,7 +2807,7 @@ function togglePlay(){
 
 // Avancer d'une réplique et relancer playStep
 function _advanceAndPlay(){
-  const next = S.lineIdx + 1;
+  const next = _nextPlayable(S.lineIdx);
   if(next >= S.dialogues.length){
     if(S.loopActive){
       S.lineIdx = 0;
@@ -2946,12 +2965,22 @@ function playStep(){
     if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
     stopAll(); toast('Fin de la pièce ✓'); return;
   }
+  if(cur.cut){
+    // Réplique coupée par le metteur en scène : on passe à la suivante
+    const n = _nextPlayable(S.lineIdx);
+    if(n >= S.dialogues.length){
+      const first = S.loopActive ? nextLiveIdx(0,1) : -1;
+      if(first >= 0){ S.lineIdx = first; _nav(); setTimeout(playStep,100); return; }
+      stopAll(); toast('Fin de la pièce ✓'); return;
+    }
+    S.lineIdx = n; _nav(); setTimeout(playStep,50); return;
+  }
   const isMe = isMyLine(cur.role);
   const lim = parseInt($('line-limit')?.value||0);
 
   if(!isMe){
     if(S.reduceListening){
-      const nextMyIdx = S.dialogues.findIndex((d,i)=>i>S.lineIdx && isMyLine(d.role));
+      const nextMyIdx = S.dialogues.findIndex((d,i)=>i>S.lineIdx && !d.cut && isMyLine(d.role));
       const gap = nextMyIdx - S.lineIdx;
       if(nextMyIdx > 0 && gap > 5){
         S.lineIdx = Math.max(S.lineIdx, nextMyIdx - 1);
@@ -2964,7 +2993,7 @@ function playStep(){
     TTS.speakRole(cur.text, cur.role, {limit: lim, onend: () => {
       resetHeader();
       if(!S.isPlaying) return;
-      const next = S.lineIdx + 1;
+      const next = _nextPlayable(S.lineIdx);
       if(next >= S.dialogues.length){
         if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
         stopAll(); toast('Fin de la pièce ✓'); return;
@@ -2980,7 +3009,7 @@ function playStep(){
   const afterPlay = () => {
     resetHeader();
     if(beh === 'chain'){
-      const next = S.lineIdx + 1;
+      const next = _nextPlayable(S.lineIdx);
       if(next >= S.dialogues.length){
         if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
         stopAll(); toast('Fin de la pièce ✓'); return;
@@ -3179,6 +3208,12 @@ function openNote(di){
   });
   const cur=S.dialogues[di];
   $('notes-modal-title').textContent=`Note — ${cur.role}`;
+  // Case « Partager avec la troupe » : grisée sans session ou sans Firebase
+  const st=troupeShareStatus(),cb=$('note-share');
+  if(cb){cb.checked=st.ok&&!!existing.shared;cb.disabled=!st.ok;}
+  $('note-share-row')?.classList.toggle('disabled',!st.ok);
+  const hint=$('note-share-hint');
+  if(hint)hint.textContent=st.ok?'La note sera visible par toute la troupe, signée de ton rôle.':st.why;
   // Bouton écoute si enregistrement disponible
   const recKey=`rec_${S.play?.id}_${di}`;
   const hasRec=!!localStorage.getItem(recKey);
@@ -3197,16 +3232,23 @@ function selectNoteColor(btn,color){
 async function saveNote(){
   const di=_noteCurrentDi;if(di===null)return;
   const text=$('note-text').value.trim();
-  if(text){S.notes[di]={text,color:_noteCurrentColor};}
+  const wasShared=!!S.notes[di]?.shared;
+  const share=!!$('note-share')?.checked&&troupeShareStatus().ok;
+  if(text){S.notes[di]={text,color:_noteCurrentColor};if(share)S.notes[di].shared=true;}
   else{delete S.notes[di];}
   await DB.put('notes',{id:S.play.id,data:S.notes});
   closeNote();renderScript();
-  toast(text?'📝 Note sauvegardée':'Note supprimée');
+  let shared=false;
+  if(text&&share)shared=await troupePublishNote(di,S.notes[di]);
+  else if(wasShared)troupeUnpublishNote(di);
+  toast(text?(shared?'👥 Note partagée avec la troupe':'📝 Note sauvegardée'):'Note supprimée');
 }
 async function deleteNote(){
   const di=_noteCurrentDi;if(di===null)return;
+  const wasShared=!!S.notes[di]?.shared;
   delete S.notes[di];
   await DB.put('notes',{id:S.play.id,data:S.notes});
+  if(wasShared)troupeUnpublishNote(di);
   closeNote();renderScript();toast('Note supprimée');
 }
 
@@ -3518,6 +3560,12 @@ async function saveEditor(){
     const updated=parseEditorText(raw,S.play);
     const dlg=updated.lines.filter(l=>l.type==='dialogue').length;
     if(!dlg){loading(false);toast('Aucune réplique trouvée');return;}
+    // Coupes, notes, surlignages, marque-pages et position suivent les répliques inchangées
+    const oldD=S.play.lines.filter(l=>l.type==='dialogue'),newD=updated.lines.filter(l=>l.type==='dialogue');
+    const dmap=remapDialogueIdx(oldD,newD);
+    Object.entries(dmap).forEach(([o,n])=>{if(oldD[o].cut)newD[n].cut=true;});
+    updated.editedAt=Date.now();
+    await remapLocalPlayData(updated.id,dmap,newD.length);
     S.lineIdx=Math.min(S.lineIdx,Math.max(0,dlg-1));
     await DB.put('plays',updated);const idx=S.plays.findIndex(p=>p.id===updated.id);if(idx>=0)S.plays[idx]=updated;
     loading(false);await openPlay(updated.id);toast(`✓ ${dlg} répliques · ${updated.roles.length} perso`);
@@ -3706,7 +3754,7 @@ function openLettres(){
 function startLettres(){ jeuStart(); }
 
 function jeuStart(){
-  const myLines=S.dialogues.filter(d=>isMyLine(d.role));
+  const myLines=S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
   if(!myLines.length){
     $('jeu-screen').innerHTML=`<div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.8rem;color:var(--ink-3);text-align:center;padding:2rem">
       <div style="font-size:3rem">🎭</div>
@@ -3738,7 +3786,7 @@ function jeuLoadLine(){
 function jeuRender(){
   if(JEU.idx>=JEU.total){jeuEnd();return;}
   const cur=JEU.lines[JEU.idx];
-  const prev=S.dialogues.find(d=>d.dIdx===cur.dIdx-1);
+  const prev=prevLiveDialogue(cur.dIdx);
   const pct=Math.round(JEU.idx/JEU.total*100);
   const hearts='❤️'.repeat(JEU.lives)+'🖤'.repeat(Math.max(0,3-JEU.lives));
   const comboTxt=JEU.combo>=2?`🔥 x${JEU.combo}`:'';
@@ -4113,7 +4161,7 @@ function openQuiz(){
 
 function startQuiz(){
   // Récupérer toutes les répliques du rôle, les mélanger
-  const myLines = S.dialogues.filter(d=>isMyLine(d.role));
+  const myLines = S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
   if(!myLines.length){renderQuizEmpty();return;}
   // Fisher-Yates shuffle
   const arr=[...myLines];
@@ -4133,7 +4181,7 @@ function renderQuizEmpty(){
 function renderQuiz(){
   if(QZ.idx>=QZ.total){renderQuizEnd();return;}
   const cur=QZ.lines[QZ.idx];
-  const prev=S.dialogues.find(d=>d.dIdx===cur.dIdx-1);
+  const prev=prevLiveDialogue(cur.dIdx);
   const pct=Math.round(QZ.idx/QZ.total*100);
   QZ.answeredOk=false;QZ.revealedSet=new Set();
   // Calculer les mots à cacher (60%)
@@ -4350,7 +4398,7 @@ function openFilRouge(){
   renderFilRouge();
 }
 function renderFilRouge(){
-  const myLines=S.dialogues.filter(d=>isMyLine(d.role));
+  const myLines=S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
   $('fil-title').textContent=`Fil rouge — ${S.myRole} (${myLines.length} répliques)`;
   if(!myLines.length){
     $('fil-list').innerHTML='<div style="padding:1.5rem;text-align:center;color:var(--ink-3)">Aucune réplique pour ce rôle</div>';
@@ -4358,7 +4406,7 @@ function renderFilRouge(){
   }
   const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
   $('fil-list').innerHTML=myLines.map(d=>{
-    const prev=S.dialogues.find(x=>x.dIdx===d.dIdx-1);
+    const prev=prevLiveDialogue(d.dIdx);
     const bm=S.bookmarks.has(d.dIdx)?'bookmarked':'';
     return`<div class="fil-line ${bm}" onclick="jumpToFilLine(${d.dIdx})">
       ${prev?`<div class="fil-cue"><span style="color:${roleMap[prev.role]||'#888'}">${esc(prev.role)}</span> : …${esc(prev.text.split(/\s+/).slice(-5).join(' '))}</div>`:''}
@@ -4375,14 +4423,14 @@ function jumpToFilLine(di){
 // ════ OUTIL 5 : EXPORT MON TEXTE ════
 function exportMonTexte(){
   if(!S.play||!S.myRole){toast('Choisis un rôle d\'abord');return;}
-  const myLines=S.dialogues.filter(d=>isMyLine(d.role));
+  const myLines=S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
   if(!myLines.length){toast('Aucune réplique pour ce rôle');return;}
   let txt=`${S.play.title}\n`;
   if(S.play.author)txt+=`${S.play.author}\n`;
   txt+=`Rôle : ${S.myRole}\n`;
   txt+='─'.repeat(40)+'\n\n';
   myLines.forEach(d=>{
-    const prev=S.dialogues.find(x=>x.dIdx===d.dIdx-1);
+    const prev=prevLiveDialogue(d.dIdx);
     if(prev){
       const cue='…'+prev.text.split(/\s+/).slice(-3).join(' ');
       txt+=`  [${prev.role} : ${cue}]\n`;
@@ -4513,7 +4561,7 @@ function fbInit(){
     }
     console.log('[Firebase] connecté, uid='+FB_UID);
     updateFBStatus(true);
-    fbSignIn();
+    fbSignIn().finally(()=>troupeOnFirebaseReady());
   }catch(e){
     console.warn('[Firebase] init échouée:',e.message);
     FB=null;FB_ST=null;
@@ -4661,6 +4709,7 @@ async function fbCreateSession(code, playId){
     const p=S.play;
     await FB.ref(fbSharedPath(code)).set({
       playId, createdBy:FB_UID, createdAt:Date.now(),
+      playVersion:1, updatedAt:Date.now(),
       title: p?.title||'', roles: p?.roles?.map(r=>r.name)||[],
       // Copie de la pièce dans la session : les membres la téléchargent d'ici
       play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}:null,
@@ -4816,6 +4865,13 @@ async function generateSessionCode(){
   }
   if(!code){toast('Impossible de créer la session, réessaie');return;}
   localStorage.setItem('it.session_code',code);
+  if(S.play&&FB){
+    // Le créateur est à jour de la version 1 qu'il vient de publier
+    S.play.sessionVersion=1;S.play.sessionPushedAt=Date.now();
+    await DB.put('plays',S.play);
+    troupeSetMeta({code,playId:S.play.id,createdBy:FB_UID,playVersion:1});
+    troupeAttach();
+  }
   renderPartage();
   toast('Code : '+code);
 }
@@ -4829,6 +4885,8 @@ async function joinSession(){
     const sessionData = await fbJoinSession(code);
     if(sessionData){
       toast(`Session rejointe : ${code} — Pièce : ${sessionData.title||'?'}`);
+      troupeSetMeta({code,playId:sessionData.playId,createdBy:sessionData.createdBy,playVersion:sessionData.playVersion||1});
+      troupeAttach(); // prévient si notre copie de la pièce est en retard sur la troupe
       // Si on n'a pas la pièce, proposer de la télécharger
       const hasPlay = S.plays.find(p=>p.id===sessionData.playId);
       if(!hasPlay && sessionData.playId){
@@ -4837,6 +4895,7 @@ async function joinSession(){
             fbDownloadSessionPlay(sessionData).then(async play=>{
               if(play){
                 play.importedAt=Date.now();
+                play.sessionVersion=sessionData.playVersion||1;
                 await DB.put('plays',play);
                 S.plays.unshift(play);
                 renderLibrary();
@@ -4847,6 +4906,7 @@ async function joinSession(){
         },500);
       }
     } else {
+      troupeSetMeta(null);troupeAttach();
       toast('Session rejointe : '+code+' (code non trouvé dans le cloud)');
     }
   } else {
@@ -4894,7 +4954,7 @@ function renderPartage(){
           </div>
           <div style="font-family:'Courier Prime',monospace;font-size:.7rem;color:var(--ink-3);text-align:center;margin-top:.35rem">
             Membres : <span id="session-members-count">—</span>
-          </div>`
+          </div>${renderTroupeVersionBlock()}`
         :`<button class="btn primary" style="width:100%" onclick="generateSessionCode()">🎲 Générer un code de session</button>`
       }
     </div>
@@ -4908,6 +4968,297 @@ function renderPartage(){
   `;
   // Mettre à jour le statut Firebase
   updateFBStatus(fbOk);
+}
+
+// ════ TROUPE : COUPES, VERSIONS DU TEXTE, NOTES PARTAGÉES ════
+// Coupes : propriété cut:true sur la réplique (play.lines). On ne retire jamais
+// la réplique de S.dialogues, pour que les index (notes, marque-pages, position)
+// restent stables : les coupes sont filtrées à l'usage.
+function showCuts(){return localStorage.getItem('it.show_cuts')!=='0';}
+function setShowCuts(on){localStorage.setItem('it.show_cuts',on?'1':'0');if(S.play)renderScript();}
+function nextLiveIdx(from,delta){
+  let i=from;
+  while(i>=0&&i<S.dialogues.length&&S.dialogues[i].cut)i+=delta;
+  return(i>=0&&i<S.dialogues.length)?i:-1;
+}
+// Prochaine réplique jouable après i (S.dialogues.length si aucune)
+function _nextPlayable(i){const n=nextLiveIdx(i+1,1);return n<0?S.dialogues.length:n;}
+function prevLiveDialogue(di){
+  for(let i=di-1;i>=0;i--){const d=S.dialogues[i];if(d&&!d.cut)return d;}
+  return null;
+}
+// Session de troupe mémorisée : {code, playId, createdBy, playVersion}
+function troupeMeta(){
+  try{
+    const m=JSON.parse(localStorage.getItem('it.session_meta')||'null');
+    return m&&m.code===localStorage.getItem('it.session_code')?m:null;
+  }catch{return null;}
+}
+function troupeSetMeta(m){
+  if(m)localStorage.setItem('it.session_meta',JSON.stringify(m));
+  else localStorage.removeItem('it.session_meta');
+}
+function troupeSessionFor(playId){const m=troupeMeta();return m&&m.playId===playId?m:null;}
+// Couper : librement hors session, sinon réservé au créateur de la session
+function canCutLine(){
+  if(!S.play)return false;
+  const m=troupeSessionFor(S.play.id);
+  return !m||m.createdBy===FB_UID;
+}
+async function toggleCut(di){
+  const d=S.dialogues[di];if(!d||!S.play)return;
+  if(!canCutLine()){toast('Seul le metteur en scène (créateur de la session) peut couper');return;}
+  if(d.cut)delete d.cut;else d.cut=true;
+  S.play.editedAt=Date.now();
+  await DB.put('plays',S.play);
+  const i=S.plays.findIndex(p=>p.id===S.play.id);if(i>=0)S.plays[i]=S.play;
+  renderScript();
+  toast(d.cut?'✂ Réplique coupée':'↺ Réplique rétablie');
+}
+
+// ── Rattachement des index après changement de texte
+// Pour chaque ancienne réplique, on cherche une réplique de même rôle et même texte,
+// la plus proche de l'ancien index (corrigé du décalage déjà constaté). Une même
+// nouvelle réplique ne sert qu'une fois. Les répliques introuvables sont abandonnées.
+function _normLine(t){return String(t||'').replace(/\s+/g,' ').trim().toLowerCase();}
+function remapDialogueIdx(oldD,newD){
+  const byKey=new Map();
+  newD.forEach((d,i)=>{const k=d.role+'\u0001'+_normLine(d.text);if(!byKey.has(k))byKey.set(k,[]);byKey.get(k).push(i);});
+  const used=new Set(),map={};let shift=0;
+  oldD.forEach((d,oi)=>{
+    const cands=byKey.get(d.role+'\u0001'+_normLine(d.text));if(!cands)return;
+    const target=oi+shift;let best=-1,bestDist=Infinity;
+    cands.forEach(ni=>{if(used.has(ni))return;const dist=Math.abs(ni-target);if(dist<bestDist){best=ni;bestDist=dist;}});
+    if(best>=0){map[oi]=best;used.add(best);shift=best-oi;}
+  });
+  return map;
+}
+function _remapPos(old,map,newCount){
+  old=parseInt(old)||0;
+  for(let i=old;i>=0;i--){
+    if(map[i]!==undefined)return Math.min(map[i]+(i<old?1:0),Math.max(0,newCount-1));
+  }
+  return 0;
+}
+// Notes, surlignages, marque-pages et position d'une pièce, rattachés aux nouveaux index
+async function remapLocalPlayData(playId,map,newCount){
+  const remapObj=o=>{const r={};Object.entries(o||{}).forEach(([k,v])=>{const n=map[k];if(n!==undefined)r[n]=v;});return r;};
+  const res={notesBefore:0,notesAfter:0,lineIdx:0};
+  const notes=await DB.get('notes',playId);
+  if(notes?.data){
+    const nd=remapObj(notes.data);
+    res.notesBefore=Object.keys(notes.data).length;res.notesAfter=Object.keys(nd).length;
+    await DB.put('notes',{id:playId,data:nd});
+  }
+  const hl=await DB.get('highlights',playId);
+  if(hl?.data)await DB.put('highlights',{id:playId,data:remapObj(hl.data)});
+  const bms=(await DB.getAll('bookmarks')).filter(b=>b.playId===playId);
+  for(const b of bms)await DB.del('bookmarks',b.id);
+  for(const b of bms){const n=map[b.lineIdx];if(n!==undefined)await DB.put('bookmarks',{...b,id:`${playId}_${n}`,lineIdx:n});}
+  const pos=await DB.get('positions',playId);
+  if(pos){res.lineIdx=_remapPos(pos.lineIdx,map,newCount);await DB.put('positions',{id:playId,lineIdx:res.lineIdx});}
+  return res;
+}
+
+// ── Versions du texte poussées par le metteur en scène
+function troupePlayPayload(p){
+  // JSON : retire les valeurs undefined, refusées par Firebase
+  return JSON.parse(JSON.stringify({id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}));
+}
+async function troupePushVersion(){
+  const code=localStorage.getItem('it.session_code');
+  if(!FB||!code||!S.play){toast('Session de troupe indisponible');return;}
+  loading(true,'Envoi à la troupe…','');
+  try{
+    const s=(await FB.ref(fbSharedPath(code)).once('value')).val();
+    if(!s)throw new Error('session introuvable');
+    if(s.createdBy!==FB_UID)throw new Error('seul le créateur de la session peut envoyer une version');
+    if(s.playId!==S.play.id)throw new Error('la session porte sur une autre pièce');
+    const p=S.play,ver=(s.playVersion||1)+1;
+    const oldD=Object.values(s.play?.lines||{}).filter(l=>l&&l.type==='dialogue');
+    const map=remapDialogueIdx(oldD,p.lines.filter(l=>l.type==='dialogue'));
+    const upd={play:troupePlayPayload(p),playVersion:ver,updatedAt:Date.now(),title:p.title||'',roles:p.roles.map(r=>r.name)};
+    // Les notes partagées suivent leurs répliques dans la nouvelle version
+    if(s.notes){
+      const nn={};
+      Object.entries(s.notes).forEach(([k,byUid])=>{const n=map[k];if(n!==undefined&&byUid)nn[n]={...(nn[n]||{}),...byUid};});
+      upd.notes=Object.keys(nn).length?nn:null;
+    }
+    await FB.ref(fbSharedPath(code)).update(upd);
+    p.sessionVersion=ver;p.sessionPushedAt=Date.now();
+    await DB.put('plays',p);
+    const m=troupeMeta()||{code,playId:p.id,createdBy:FB_UID};
+    m.playVersion=ver;troupeSetMeta(m);
+    loading(false);
+    toast(`📤 Version ${ver} envoyée à la troupe`);
+    renderPartage();
+  }catch(e){loading(false);toast('Envoi impossible : '+e.message);}
+}
+let _trVerRef=null,_trNotesRef=null;
+// Écoute du numéro de version de la session : les membres sont prévenus
+function troupeAttach(){
+  if(_trVerRef){_trVerRef.off();_trVerRef=null;}
+  const m=troupeMeta();
+  if(!FB||!m){troupeAttachNotes();return;}
+  _trVerRef=FB.ref(fbSharedPath(m.code,'playVersion'));
+  _trVerRef.on('value',snap=>{
+    const v=snap.val(),cur=troupeMeta();
+    if(!cur||cur.code!==m.code)return;
+    if(v&&v!==cur.playVersion){cur.playVersion=v;troupeSetMeta(cur);}
+    troupeCheckPending();
+  },e=>console.warn('[Troupe] version:',e.message));
+  troupeAttachNotes();
+}
+// Au démarrage, une fois Firebase prêt : relire la session mémorisée
+async function troupeOnFirebaseReady(){
+  const code=localStorage.getItem('it.session_code');
+  if(!FB||!code)return;
+  try{
+    const s=(await FB.ref(fbSharedPath(code)).once('value')).val();
+    troupeSetMeta(s?{code,playId:s.playId,createdBy:s.createdBy,playVersion:s.playVersion||1}:null);
+  }catch(e){console.warn('[Troupe] session:',e.message);}
+  troupeAttach();
+}
+// Membre en retard sur la version de la troupe → proposition de mise à jour
+function troupeCheckPending(){
+  const m=troupeMeta();if(!m||!m.playVersion||m.createdBy===FB_UID)return;
+  const local=S.plays.find(p=>p.id===m.playId);if(!local)return;
+  if((local.sessionVersion||0)<m.playVersion)troupeShowUpdateBanner(m.playVersion);
+  else $('troupe-update')?.remove();
+}
+function troupeShowUpdateBanner(ver){
+  if($('troupe-update')?.dataset.ver===String(ver))return;
+  $('troupe-update')?.remove();
+  const b=document.createElement('div');
+  b.id='troupe-update';b.dataset.ver=ver;
+  b.style.cssText='position:fixed;left:.6rem;right:.6rem;bottom:5.4rem;z-index:190;background:#18120A;color:#F4EEE4;border-radius:12px;padding:.8rem .9rem;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:.85rem;line-height:1.4;display:flex;flex-direction:column;gap:.55rem';
+  b.innerHTML=`<div>📜 <b>Nouvelle version du texte</b> envoyée par le metteur en scène (v${ver}).<br><span style="opacity:.7;font-size:.74rem">Tes notes, marque-pages, ton rôle et ta progression sont conservés.</span></div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end">
+      <button class="btn" style="background:transparent;color:#F4EEE4;border-color:rgba(244,238,228,.4)" onclick="$('troupe-update')?.remove()">Plus tard</button>
+      <button class="btn primary" id="troupe-update-ok" style="background:#8A1818;border-color:#8A1818;color:#F4EEE4" onclick="$('troupe-update')?.remove();troupeApplyVersion()">Mettre à jour</button>
+    </div>`;
+  document.body.appendChild(b);
+  toast('📜 Nouvelle version du texte disponible');
+}
+// Remplace lines/roles/scenes de la copie locale, en gardant notes, marque-pages, position, rôle
+async function troupeApplyVersion(){
+  const m=troupeMeta();if(!FB||!m){toast('Session de troupe indisponible');return;}
+  loading(true,'Mise à jour du texte…','');
+  try{
+    const sp=(await FB.ref(fbSharedPath(m.code,'play')).once('value')).val();
+    const ver=(await FB.ref(fbSharedPath(m.code,'playVersion')).once('value')).val()||1;
+    if(!sp?.lines)throw new Error('version introuvable');
+    const newLines=Object.values(sp.lines).filter(Boolean);
+    const local=S.plays.find(p=>p.id===m.playId)||await DB.get('plays',m.playId);
+    if(!local){
+      const play={...sp,lines:newLines,importedAt:Date.now(),sessionVersion:ver};
+      await DB.put('plays',play);S.plays.unshift(play);renderLibrary();
+      loading(false);toast('✓ Pièce téléchargée');return;
+    }
+    const oldD=local.lines.filter(l=>l.type==='dialogue'),newD=newLines.filter(l=>l.type==='dialogue');
+    const map=remapDialogueIdx(oldD,newD);
+    const res=await remapLocalPlayData(local.id,map,newD.length);
+    const updated={...local,lines:newLines,roles:sp.roles||local.roles,scenes:sp.scenes||local.scenes,
+      title:sp.title||local.title,author:sp.author??local.author,sessionVersion:ver};
+    if(sp.bundleVersion)updated.bundleVersion=sp.bundleVersion;
+    await DB.put('plays',updated);
+    const i=S.plays.findIndex(p=>p.id===updated.id);if(i>=0)S.plays[i]=updated;else S.plays.unshift(updated);
+    if(S.play&&S.play.id===updated.id)await troupeReloadOpenPlay(updated,res.lineIdx);
+    else renderLibrary();
+    loading(false);
+    const lost=res.notesBefore-res.notesAfter;
+    toast(`✓ Texte mis à jour (version ${ver})`+(lost>0?` · ${lost} note${lost>1?'s':''} sans réplique correspondante`:''),4000);
+  }catch(e){loading(false);toast('Mise à jour impossible : '+e.message);}
+}
+async function troupeReloadOpenPlay(play,lineIdx){
+  stopAll();
+  const keep=S.myRoles.filter(r=>play.roles.some(x=>x.name===r));
+  S.play=play;S.dialogues=play.lines.filter(l=>l.type==='dialogue');
+  if(keep.length){S.myRoles=keep;if(!keep.includes(S.myRole))S.myRole=keep[0];}
+  else{S.myRole=play.roles[0]?.name||null;S.myRoles=S.myRole?[S.myRole]:[];}
+  S.lineIdx=Math.min(lineIdx,Math.max(0,S.dialogues.length-1));
+  S.notes=(await DB.get('notes',play.id))?.data||{};
+  S.bookmarks=await loadBookmarks(play.id);
+  await loadHighlights(play.id);
+  S.revealed=new Set();S.searchMatches=[];
+  renderSidebar();renderContent();
+  troupeAttachNotes();
+}
+// Bloc « Version du texte » de l'écran Partage
+function renderTroupeVersionBlock(){
+  const m=troupeMeta(),p=S.play;
+  if(!FB||!m||!p||m.playId!==p.id)return'';
+  const cuts=p.lines.filter(l=>l.type==='dialogue'&&l.cut).length;
+  const box=inner=>`<div style="margin-top:.8rem;background:var(--paper-d);padding:.7rem .9rem;border-radius:2px">
+    <div class="section-label" style="margin-top:0">Version du texte</div>${inner}</div>`;
+  const info=t=>`<div style="font-family:'Courier Prime',monospace;font-size:.7rem;color:var(--ink-3);margin-bottom:.45rem">${t}</div>`;
+  if(m.createdBy===FB_UID){
+    const dirty=(p.editedAt||0)>(p.sessionPushedAt||0);
+    return box(info(`Version envoyée : v${m.playVersion||1} · ${cuts} coupe${cuts!==1?'s':''}`+(dirty?' · <span style="color:var(--red)">modifications non envoyées</span>':''))+
+      `<button class="btn primary" id="btn-push-version" style="width:100%" onclick="troupePushVersion()">📤 Envoyer la nouvelle version à la troupe</button>`);
+  }
+  const mine=p.sessionVersion||0,late=mine<(m.playVersion||1);
+  return box(info(`Version de la troupe : v${m.playVersion||1} · ta copie : ${mine?'v'+mine:'—'}`)+
+    (late?`<button class="btn primary" style="width:100%" onclick="troupeApplyVersion()">⬇ Mettre à jour mon texte</button>`
+         :`<div style="font-size:.75rem;color:var(--green)">✓ Ton texte est à jour</div>`));
+}
+
+// ── Notes partagées : sessions/{code}/notes/{di}/{FB_UID}
+function troupeShareStatus(){
+  if(!FB)return{ok:false,why:'Hors ligne : le partage avec la troupe est indisponible.'};
+  const m=troupeMeta();
+  if(!m)return{ok:false,why:'Crée ou rejoins une session (écran Partage) pour partager tes notes.'};
+  if(!S.play||m.playId!==S.play.id)return{ok:false,why:'La session de troupe porte sur une autre pièce.'};
+  return{ok:true,why:''};
+}
+function _safeColor(c){return /^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#4A6E9A';}
+async function troupePublishNote(di,note){
+  const m=troupeMeta();if(!FB||!m)return false;
+  try{
+    await FB.ref(fbSharedPath(m.code,'notes',di,FB_UID)).set({
+      text:note.text.slice(0,2000),color:note.color||'',
+      author:(S.myRoles.length?S.myRoles.join(' / '):S.myRole||'?').slice(0,120),
+      at:Date.now(),line:(S.dialogues[di]?.text||'').slice(0,60),
+    });
+    return true;
+  }catch(e){toast('Partage impossible : '+e.message);return false;}
+}
+function troupeUnpublishNote(di){
+  const m=troupeMeta();if(!FB||!m)return;
+  FB.ref(fbSharedPath(m.code,'notes',di,FB_UID)).remove().catch(e=>console.warn('[Troupe] note:',e.message));
+}
+// Une note partagée sur une copie d'une autre version : on la recale par le début du texte
+function _resolveSharedDi(di,n){
+  const d=S.dialogues[di];
+  if(!n.line)return d?di:-1;
+  const ref=_normLine(n.line);
+  if(d&&_normLine(d.text).startsWith(ref))return di;
+  let best=-1,bestDist=Infinity;
+  S.dialogues.forEach((x,i)=>{if(_normLine(x.text).startsWith(ref)&&Math.abs(i-di)<bestDist){best=i;bestDist=Math.abs(i-di);}});
+  return best;
+}
+function troupeAttachNotes(){
+  if(_trNotesRef){_trNotesRef.off();_trNotesRef=null;}
+  S.sharedNotes={};
+  const m=troupeMeta();
+  if(!FB||!m||!S.play||m.playId!==S.play.id)return;
+  _trNotesRef=FB.ref(fbSharedPath(m.code,'notes'));
+  _trNotesRef.on('value',snap=>{
+    const out={};
+    Object.entries(snap.val()||{}).forEach(([k,byUid])=>{
+      Object.entries(byUid||{}).forEach(([uid,n])=>{
+        if(!n||typeof n.text!=='string'||uid===FB_UID)return; // ma propre note est déjà affichée
+        const di=_resolveSharedDi(parseInt(k),n);if(di<0)return;
+        (out[di]=out[di]||[]).push({uid,...n});
+      });
+    });
+    S.sharedNotes=out;
+    if(S.play&&S.mode!=='karaoke')renderScript();
+  },e=>console.warn('[Troupe] notes:',e.message));
+}
+function renderSharedNotes(di){
+  const list=S.sharedNotes?.[di];if(!list||!list.length)return'';
+  return`<div class="shared-notes">${list.map(n=>`<div class="shared-note" style="border-left-color:${_safeColor(n.color)}"><span class="sn-author">👥 ${esc(n.author||'Troupe')}</span>${esc(n.text)}</div>`).join('')}</div>`;
 }
 
 // ════ NOUVELLE UX — NAVIGATION ONGLETS ════
@@ -5246,7 +5597,7 @@ function jumpSceneFromDropdown(idx){
 function updatePrevContext(){
   const el=$('prev-context');
   if(!el||!S.dialogues.length) return;
-  const prev=S.dialogues[S.lineIdx-1];
+  const prev=prevLiveDialogue(S.lineIdx); // réplique d'appel : on ignore les coupes
   if(prev){
     el.textContent=`← ${prev.role} : …${prev.text.split(/\s+/).slice(-5).join(' ')}`;
     el.style.display='block';
@@ -5538,6 +5889,13 @@ function renderSettingsTab(tab){
         </div>
         <div class="sw ${S.mode==='masquer'?'on':'off'}"
           onclick="setModeFromSettings(S.mode==='masquer'?'lecture':'masquer');renderSettingsTab('affichage')"></div>
+      </div>
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-label">Afficher les coupes</div>
+          <div class="settings-row-sub">Répliques coupées par la mise en scène : barrées, ou cachées</div>
+        </div>
+        <div class="sw ${showCuts()?'on':'off'}" id="sw-show-cuts" onclick="setShowCuts(!showCuts());renderSettingsTab('affichage')"></div>
       </div>
       <div class="settings-row">
         <div class="settings-row-info">
@@ -5907,6 +6265,12 @@ function showLineMenu(di){
             <span style="font-family:'Courier Prime',monospace;font-size:.52rem;text-transform:uppercase;letter-spacing:.08em;color:#F4EEE4">Réciter</span>
           </button>`:''}
         </div>
+        ${canCutLine()?`<button id="line-menu-cut" onclick="event.stopPropagation();$('line-menu')?.remove();toggleCut(${di})"
+          style="display:flex;align-items:center;gap:10px;padding:11px 16px;background:${d.cut?'#EBE3D4':'#F0DADA'};border-radius:10px;border:none;cursor:pointer;width:100%">
+          <span style="font-size:1rem">${d.cut?'↺':'✂'}</span>
+          <span style="font-family:'IM Fell English',serif;font-size:1rem;color:#18120A;flex:1;text-align:left">${d.cut?'Rétablir la réplique':'Couper la réplique'}</span>
+          <span style="font-family:'Courier Prime',monospace;font-size:.6rem;color:#7A6248">mise en scène</span>
+        </button>`:''}
         <button onclick="event.stopPropagation();jumpLine(${di});$('line-menu')?.remove()"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;background:#EBE3D4;border-radius:10px;border:none;cursor:pointer;width:100%">
           <span style="font-size:1rem">▶</span>
@@ -5958,7 +6322,7 @@ async function autoImportPlay(){
   const existing = S.plays.find(p=>p.id===BUNDLED_PLAY.id);
   if(existing){
     // Mise à jour du découpage (répliques récupérées) en gardant la progression
-    if((existing.bundleVersion||1) < (BUNDLED_PLAY.bundleVersion||1)){
+    if((existing.bundleVersion||1) < (BUNDLED_PLAY.bundleVersion||1) && !existing.sessionVersion && !existing.editedAt){
       const upd={...existing,lines:BUNDLED_PLAY.lines,roles:BUNDLED_PLAY.roles,scenes:BUNDLED_PLAY.scenes,bundleVersion:BUNDLED_PLAY.bundleVersion};
       await DB.put('plays',upd);
       S.plays[S.plays.indexOf(existing)]=upd;
