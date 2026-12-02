@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <meta name="theme-color" content="#F4EEE4">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Française">
-<title>Française</title>
+<meta name="apple-mobile-web-app-title" content="Italiennes">
+<title>Italiennes</title>
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -749,7 +749,7 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 <!-- ══ LIBRARY ══ -->
 <div id="screen-library" class="screen active">
   <div class="app-header">
-    <h1>Française</h1>
+    <h1>Italiennes</h1>
     <button class="icon-btn" id="btn-import-json" title="Importer JSON">📥</button>
     <button class="btn primary" onclick="showScreen('import')">＋ Importer</button>
   </div>
@@ -1657,6 +1657,15 @@ async function _elFetch(text, voiceId){
   return blob;
 }
 
+// Un seul AudioContext partagé pour toute l'app (iOS coupe le son au-delà de quelques contextes)
+let _sharedAudioCtx=null;
+function _getAudioCtx(){
+  if(_sharedAudioCtx && _sharedAudioCtx.state!=='closed') return _sharedAudioCtx;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC) return null;
+  try{ _sharedAudioCtx=new AC(); }catch(e){ _sharedAudioCtx=null; }
+  return _sharedAudioCtx;
+}
 function playAudioBlob(blob, onend, playbackRate = 1){
   const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
@@ -1664,31 +1673,23 @@ function playAudioBlob(blob, onend, playbackRate = 1){
   const finish=()=>{ if(done)return; done=true; URL.revokeObjectURL(url); onend?.(); };
   audio.onended = finish;
   audio.onerror = ()=>{ console.warn('[audio onerror]',audio.error?.code); finish(); };
+  audio.playbackRate = playbackRate;
   try{
-    const ctx = new AudioContext();
-    // Si le contexte n'est pas actif, le démarrer au premier clic
-    if (ctx.state === 'suspended') {
-      ctx.resume().then(() => {
-        const src = ctx.createMediaElementSource(audio);
-        const gain = ctx.createGain();
-        gain.gain.value = 1.4;
-        src.connect(gain);
-        gain.connect(ctx.destination);
-        // Appliquer la vitesse de lecture (playbackRate) sur le MediaElement
-        audio.playbackRate = playbackRate;
-      });
-    } else {
+    const ctx = _getAudioCtx();
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume().catch(()=>{});
       const src = ctx.createMediaElementSource(audio);
       const gain = ctx.createGain();
       gain.gain.value = 1.4;
       src.connect(gain);
       gain.connect(ctx.destination);
-      audio.playbackRate = playbackRate;
+      // Libérer les nœuds en fin de lecture (le contexte, lui, est conservé)
+      const _disc=()=>{ try{src.disconnect();gain.disconnect();}catch{} };
+      audio.addEventListener('ended',_disc,{once:true});
+      audio.addEventListener('emptied',_disc,{once:true});
     }
   }catch(e){
     console.log("Web Audio non disponible, lecture normale");
-    // Fallback : tenter de modifier directement la propriété
-    audio.playbackRate = playbackRate;
   }
   audio.play().catch(e=>{ console.error('[play rejected]',e); finish(); });
   return audio;
@@ -1708,7 +1709,7 @@ const VOICE_PROFILES=[
 ];
 
 const TTS={
-  voices:[],_ki:null,_curAudio:null,
+  voices:[],_ki:null,_curAudio:null,_gen:0,
 
   load(){
     const upd=()=>{
@@ -1728,11 +1729,14 @@ const TTS={
   async speak(text, voiceId, opts = {}) {
     if (!text) { opts.onend?.(); return; }
     this.stop();
+    const gen = ++this._gen;
+    const stale = () => gen !== this._gen;
     const lim = opts.limit && opts.limit > 0 ? limitText(text, opts.limit) : text;
 
     // 1. 🔥 LECTURE PRIORITAIRE DEPUIS LE CACHE ELEVENLABS
     const cacheKeyEl = `${voiceId}||${lim}`;
     const cachedBlob = await audioCacheGet(cacheKeyEl);
+    if (stale()) return;
 if (cachedBlob) {
     const rate = parseFloat($('tts-speed')?.value || 1);
     this._curAudio = playAudioBlob(cachedBlob, opts.onend, rate);
@@ -1745,24 +1749,27 @@ if (cachedBlob) {
     if (isAzVoice && azKey) {
         try {
             const blob = await _azFetch(lim, voiceId);
+            if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
 this._curAudio = playAudioBlob(blob, opts.onend, rate);
 return;
         } catch (e) {
+            if (stale()) return;
             console.warn('Azure TTS fallback:', e.message);
         }
     }
     // 3. Fallback : ElevenLabs direct (si clé présente)
     const elKey = getELKey();
     const isELVoice = _elVoices.some(v => v.voice_id === voiceId);
-    try{const cachedBlob=await audioCacheGet(voiceId+'||'+lim);if(cachedBlob){this._curAudio=playAudioBlob(cachedBlob,opts.onend);return;}}catch{}
     if (elKey && isELVoice) {
         try {
            const blob = await _elFetch(lim, voiceId);
+           if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
 this._curAudio = playAudioBlob(blob, opts.onend, rate);
 return;
         } catch (e) {
+            if (stale()) return;
             console.warn('EL TTS fallback:', e.message);
         }
     }
@@ -1788,6 +1795,7 @@ return;
   },
 
   stop(){
+    this._gen++;
     if(this._curAudio){try{this._curAudio.pause();this._curAudio.src='';}catch{}this._curAudio=null;}
     clearInterval(this._ki);
     if(window.speechSynthesis)window.speechSynthesis.cancel();
@@ -2816,7 +2824,7 @@ function setHeaderMyTurn(msg){
 function resetHeader(){
   if(S.play){
     const hd = $('play-title-hd');
-    hd.innerHTML = S.play.title + (S.play.author ? ' — '+S.play.author : '');
+    hd.innerHTML = esc(S.play.title) + (S.play.author ? ' — '+esc(S.play.author) : '');
     const oldSpk = hd.querySelector('.speaking-ind');
     if(oldSpk) oldSpk.remove();
   }
@@ -3075,7 +3083,7 @@ async function toggleRecording(){
 function stopRecording(){
   S._recMediaRecorder?.stop();
   S._recStream?.getTracks().forEach(t=>t.stop());S._recStream=null;
-  $('bb-rec').classList.remove('active');$('rec-indicator').classList.remove('show');
+  $('bb-rec')?.classList.remove('active');$('rec-indicator')?.classList.remove('show');
 }
 // saveRecording remplacée par la version Firebase ci-dessous
 function playRecording(di){const key=`rec_${S.play?.id}_${di}`;const data=localStorage.getItem(key);if(!data){playEnreg(key);return;}new Audio(data).play().catch(()=>toast('Impossible de lire'));}
@@ -3180,7 +3188,7 @@ async function showStats(){
       const pct=cnt/maxDlg;
       const cls=cnt===0?'hm-0':pct<0.25?'hm-1':pct<0.5?'hm-2':pct<0.75?'hm-3':'hm-4';
       const label=sc.title.replace(/scène\s*/i,'').slice(0,4)||String(sc.idx+1);
-      html+=`<div class="hm-cell ${cls}" onclick="closeStats();jumpScene(${sc.idx})" title="${esc(sc.title)} — ${cnt} répl.">${label}</div>`;
+      html+=`<div class="hm-cell ${cls}" onclick="closeStats();jumpScene(${sc.idx})" title="${esc(sc.title)} — ${cnt} répl.">${esc(label)}</div>`;
     });
     html+=`</div>`;
     // Légende durée par scène
@@ -5618,6 +5626,13 @@ function closeMicResult(){
   $('mic-result').classList.remove('show');
   if(MIC._advanceTimer){ clearTimeout(MIC._advanceTimer); MIC._advanceTimer=null; }
 }
+// Bouton « Arrêter » de l'overlay de reconnaissance
+function stopReco(){
+  _pttActive=false;
+  try{ MIC.reco?.stop(); }catch{}
+  stopMicEval();
+  $('reco-overlay')?.classList.remove('show');
+}
 function stopMicEval(){
 _stopMicTimer();
 MIC.active=false;
@@ -5692,7 +5707,7 @@ function showLineMenu(di){
 }
 
 // ════ PWA + INIT ════
-if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister()))
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('[SW]',e)))
 
 // Gestion bouton retour Android via popstate
 history.replaceState({screen:'library'},'','');
