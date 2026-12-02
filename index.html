@@ -69,6 +69,11 @@ textarea.txt-input{min-height:120px;resize:vertical;font-size:.8rem;line-height:
 
 /* ══ PLAY ══ */
 .play-header{display:flex;align-items:center;gap:.38rem;padding:.48rem .68rem;border-bottom:2px solid var(--ink);background:var(--paper);flex-shrink:0;min-height:44px}
+/* Balayage horizontal : le navigateur ne gère que le défilement vertical
+   (sinon Chrome peut en faire un « retour » de navigation) */
+.script-view,.karaoke-view{touch-action:pan-y pinch-zoom;overscroll-behavior-x:none}
+.my-cue-btn{font-size:1.3rem;gap:.15rem}
+.my-cue-btn span{font-family:'Courier Prime',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
 .play-title-hd{font-family:'IM Fell English',serif;font-size:.86rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mode-badge{font-family:'Courier Prime',monospace;font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--red);border:1px solid var(--red);padding:.1rem .28rem;border-radius:1px;flex-shrink:0}
 .play-layout{display:flex;flex:1;overflow:hidden;position:relative}
@@ -813,6 +818,7 @@ body.has-tabs .play-header{padding:.35rem .68rem}
  <div class="play-header">
     <button class="icon-btn" onclick="closeSidebar();stopAll();showScreen('library');document.body.classList.remove('has-tabs')">←</button>
     <span class="play-title-hd" id="play-title-hd"></span>
+    <button class="icon-btn my-cue-btn" id="btn-my-cue" onclick="goToMyNextCue()" title="Aller à ma prochaine réplique" aria-label="Aller à ma prochaine réplique">⏭&#xFE0E;<span>moi</span></button>
     <button class="icon-btn" onclick="toggleSearch()" title="Rechercher">🔍</button>
     <button class="icon-btn" id="btn-dark-mode" onclick="toggleDarkMode()" title="Mode sombre" style="display:none">🌙</button>
     <button class="icon-btn" id="btn-kid-mode" onclick="toggleKidMode()" title="Mode enfant" style="display:none">👶</button>
@@ -3485,19 +3491,75 @@ async function showStats(){
 function closeStats(){$('stats-modal').classList.remove('show');}
 
 // ════ TOUCH / SWIPE ════
-let tx=0,ty=0,tt=0,lastTap=0;
-const pm=$('play-main');
-pm.addEventListener('touchstart',e=>{if(e.target.closest('#scrubber'))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now();},{passive:true});
-pm.addEventListener('touchend',e=>{
-  if(e.target.closest('#scrubber'))return;
-  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dt=Date.now()-tt;
-  if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.8&&dt<380){dx<0?navigate(1):navigate(-1);return;}
-  const now=Date.now();
-  if(now-lastTap<300&&dt<200){
-    e.preventDefault(); // empêche zoom iOS sur double-tap
-    togglePlay();
+// Balayage horizontal : gauche → réplique suivante, droite → précédente.
+// Seuils : ≥ 60 px horizontal, nettement plus horizontal que vertical, < 600 ms
+// (le défilement vertical n'est jamais bloqué : touchstart est passif).
+// Double tap sur une réplique (2 taps < 300 ms au même endroit) : lance l'italienne depuis cette réplique.
+// Double tap ailleurs : lecture / pause (comportement historique).
+const SWIPE_KEY='it.swipeNav';
+function swipeNavEnabled(){return localStorage.getItem(SWIPE_KEY)!=='0';}
+function setSwipeNav(on){localStorage.setItem(SWIPE_KEY,on?'1':'0');}
+// Zones où un geste ne doit rien déclencher (boutons, champs, menus/overlays ouverts)
+const _GESTURE_IGNORE='button,input,textarea,select,a,label,[contenteditable],.sw,#scrubber,.scene-dropdown,.mic-overlay,.reco-overlay,.sb-overlay,.play-sidebar';
+function _gestureBlocked(target){
+  if(target&&target.closest&&target.closest(_GESTURE_IGNORE))return true;
+  return !!document.querySelector('.mic-overlay.show,.reco-overlay.show,.sb-overlay.show,#scene-dropdown');
+}
+// Relancer la lecture enchaînée à partir d'une réplique donnée
+function playFromLine(di){
+  if(!S.dialogues[di])return;
+  stopAll();
+  S._myTurnPending=false;S._afterPending=false;
+  S.lineIdx=di;_nav();
+  // Petit délai comme navigate() pour laisser le TTS s'arrêter proprement
+  clearTimeout(S._playFromT);
+  S._playFromT=setTimeout(()=>{if(S.lineIdx===di&&!S.isPlaying)startPlay();},200);
+}
+// ⏭ Aller à ma prochaine réplique : se place sur la réplique d'appel
+// (celle de l'autre personnage juste avant ma prochaine réplique)
+function goToMyNextCue(){
+  if(!S.dialogues.length)return;
+  if(!S.myRoles||!S.myRoles.length){toast('Choisis d\'abord ton rôle');return;}
+  let target=-1;
+  for(let j=S.lineIdx+1;j<S.dialogues.length;j++){
+    if(!isMyLine(S.dialogues[j].role))continue;
+    if(isMyLine(S.dialogues[j-1].role))continue; // milieu d'un bloc de mes répliques
+    if(j-1>S.lineIdx){target=j-1;break;}         // déjà sur la réplique d'appel → bloc suivant
   }
-  lastTap=now;
+  if(target<0){toast('Plus aucune réplique à toi après');return;}
+  if(S.isPlaying){playFromLine(target);return;}
+  S._myTurnPending=false;S._afterPending=false;
+  S.lineIdx=target;_nav();
+}
+let tx=0,ty=0,tt=0,lastTap=0,lastTapDi=-1,lastTapX=0,lastTapY=0,_tIgnore=false;
+const pm=$('play-main');
+pm.addEventListener('touchstart',e=>{
+  _tIgnore=e.touches.length>1||_gestureBlocked(e.target);
+  if(_tIgnore)return;
+  tx=e.touches[0].clientX;ty=e.touches[0].clientY;tt=Date.now();
+},{passive:true});
+pm.addEventListener('touchend',e=>{
+  if(_tIgnore||!e.changedTouches.length)return;
+  const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty,dt=Date.now()-tt;
+  if(Math.abs(dx)>=60&&Math.abs(dx)>Math.abs(dy)*2&&dt<600){
+    lastTap=0;
+    if(swipeNavEnabled())dx<0?navigate(1):navigate(-1);
+    return;
+  }
+  if(Math.abs(dx)>12||Math.abs(dy)>12||dt>=300){lastTap=0;return;} // pas un tap
+  const lineEl=e.target.closest&&e.target.closest('.s-line');
+  const di=lineEl?parseInt(lineEl.dataset.di):-1;
+  const now=Date.now();
+  // Même endroit de l'écran : le 1er tap recentre la ligne (défilement doux),
+  // donc on garde la ligne touchée au 1er tap plutôt que celle sous le doigt.
+  if(now-lastTap<300&&Math.abs(tx-lastTapX)<40&&Math.abs(ty-lastTapY)<40){
+    e.preventDefault(); // empêche zoom iOS sur double-tap et le clic simulé
+    lastTap=0;
+    if(lastTapDi>=0){playFromLine(lastTapDi);toast('▶ Italienne depuis ici',1600);}
+    else togglePlay();
+    return;
+  }
+  lastTap=now;lastTapDi=di;lastTapX=tx;lastTapY=ty;
 });
 
 // ════ KEYBOARD ════
@@ -5791,10 +5853,10 @@ function renderSettingsTab(tab){
       </div>
       <div class="settings-row">
         <div class="settings-row-info">
-          <div class="settings-row-label">Enchaîner en balayant l'écran</div>
-          <div class="settings-row-sub">Passez d'une réplique à l'autre en balayant vers la gauche ou la droite.</div>
+          <div class="settings-row-label">Balayer pour changer de réplique</div>
+          <div class="settings-row-sub">Balayez vers la gauche pour la réplique suivante, vers la droite pour la précédente.</div>
         </div>
-        <div class="sw on"></div>
+        <div class="sw ${swipeNavEnabled()?'on':'off'}" id="sw-swipe-nav" onclick="setSwipeNav(!swipeNavEnabled());this.classList.toggle('on',swipeNavEnabled());this.classList.toggle('off',!swipeNavEnabled())"></div>
       </div>
 
       <div class="settings-section-label">Vitesse & délais</div>  
