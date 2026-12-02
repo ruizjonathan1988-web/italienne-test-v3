@@ -741,6 +741,7 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 <!-- Azure Speech SDK -->
 <script defer src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-storage-compat.js"></script>
 </head>
@@ -4372,11 +4373,37 @@ function fbInit(){
     }
     console.log('[Firebase] connecté, uid='+FB_UID);
     updateFBStatus(true);
+    fbSignIn();
   }catch(e){
     console.warn('[Firebase] init échouée:',e.message);
     FB=null;FB_ST=null;
     updateFBStatus(false);
   }
+}
+
+// Connexion anonyme Firebase : donne à chaque appareil une vraie identité (auth.uid),
+// ce qui permet de verrouiller la base avec des règles (voir database.rules.json).
+// Si l'authentification anonyme n'est pas activée dans la console, on garde l'ancien
+// identifiant local et tout fonctionne comme avant.
+async function fbSignIn(){
+  if(!firebase.auth)return;
+  try{
+    const cred=await firebase.auth().signInAnonymously();
+    const uid=cred?.user?.uid;
+    if(!uid||uid===FB_UID)return;
+    const oldUid=FB_UID;
+    FB_UID=uid;
+    localStorage.setItem('it.fb_uid',uid);
+    console.log('[Firebase] authentifié, uid='+uid);
+    // Migration unique des données rangées sous l'ancien identifiant local
+    if(oldUid&&oldUid.startsWith('dev_')&&!localStorage.getItem('it.fb_migrated')){
+      try{
+        const snap=await FB.ref('users/'+oldUid).once('value');
+        if(snap.exists())await FB.ref('users/'+uid).update(snap.val());
+        localStorage.setItem('it.fb_migrated',oldUid);
+      }catch(e){console.warn('[Firebase] migration:',e.message);}
+    }
+  }catch(e){console.warn('[Firebase] connexion anonyme indisponible:',e.code||e.message);}
 }
 
 function updateFBStatus(ok){
@@ -4415,6 +4442,15 @@ async function fbDownloadPlay(playId){
   if(!FB)throw new Error('Firebase non connecté');
   const snap = await FB.ref(fbPath('plays',playId)).once('value');
   if(!snap.exists()) throw new Error('Pièce introuvable');
+  return snap.val();
+}
+
+// Pièce d'une session : copie stockée dans la session, sinon dossier du créateur
+async function fbDownloadSessionPlay(sessionData){
+  if(sessionData?.play?.lines)return {...sessionData.play};
+  if(!FB)throw new Error('Firebase non connecté');
+  const snap=await FB.ref(['users',sessionData.createdBy,'plays',sessionData.playId].join('/')).once('value');
+  if(!snap.exists())throw new Error('Pièce introuvable — demande au créateur de recréer le code');
   return snap.val();
 }
 
@@ -4478,11 +4514,16 @@ async function fbDeleteRecording(key){
 // ════ SYNC SESSION / TROUPE ════
 // Publier un code de session avec les infos de la pièce
 async function fbCreateSession(code, playId){
-  if(!FB)return;
+  if(!FB)return false;
   try{
+    const ex=await FB.ref(fbSharedPath(code)).once('value');
+    if(ex.exists()&&ex.val().createdBy!==FB_UID)return false; // code déjà pris par quelqu'un d'autre
+    const p=S.play;
     await FB.ref(fbSharedPath(code)).set({
       playId, createdBy:FB_UID, createdAt:Date.now(),
-      title: S.play?.title||'', roles: S.play?.roles?.map(r=>r.name)||[],
+      title: p?.title||'', roles: p?.roles?.map(r=>r.name)||[],
+      // Copie de la pièce dans la session : les membres la téléchargent d'ici
+      play: p?{id:p.id,title:p.title,author:p.author||'',roles:p.roles,scenes:p.scenes,lines:p.lines,bundleVersion:p.bundleVersion||null}:null,
     });
     // Écouter les rejoins
     FB.ref(fbSharedPath(code,'members')).on('value', snap=>{
@@ -4492,7 +4533,8 @@ async function fbCreateSession(code, playId){
       if(el) el.textContent = count+' membre'+(count!==1?'s':'');
     });
     toast('☁ Session partagée dans le cloud');
-  }catch(e){ toast('Erreur session: '+e.message); }
+    return true;
+  }catch(e){ toast('Erreur session: '+e.message); return false; }
 }
 
 // Rejoindre une session existante
@@ -4623,11 +4665,17 @@ async function deleteEnreg(key){
 // generateSessionCode — crée aussi la session Firebase
 async function generateSessionCode(){
   const words=['THÉÂTRE','SCÈNE','RIDEAU','ACTEUR','RAMPE','PLATEAU','COULISSE','TEXTE','RÉPLIQUE','TROUPE'];
-  const w=words[Math.floor(Math.random()*words.length)];
-  const n=Math.floor(100+Math.random()*900);
-  const code=w+n;
+  let code='';
+  for(let essai=0;essai<6;essai++){
+    const w=words[Math.floor(Math.random()*words.length)];
+    const n=Math.floor(1000+Math.random()*9000);
+    code=w+n;
+    if(!(S.play && FB))break;
+    if(await fbCreateSession(code, S.play.id))break;
+    code='';
+  }
+  if(!code){toast('Impossible de créer la session, réessaie');return;}
   localStorage.setItem('it.session_code',code);
-  if(S.play && FB) await fbCreateSession(code, S.play.id);
   renderPartage();
   toast('Code : '+code);
 }
@@ -4646,7 +4694,7 @@ async function joinSession(){
       if(!hasPlay && sessionData.playId){
         setTimeout(()=>{
           if(confirm(`Télécharger la pièce "${sessionData.title}" depuis le cloud ?`)){
-            fbDownloadPlay(sessionData.playId).then(async play=>{
+            fbDownloadSessionPlay(sessionData).then(async play=>{
               if(play){
                 play.importedAt=Date.now();
                 await DB.put('plays',play);
