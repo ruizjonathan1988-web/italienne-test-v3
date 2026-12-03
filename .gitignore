@@ -1,3 +1,4 @@
 # Pièce de référence : texte protégé, hors dépôt public
 tests/fixtures/orphelins.json
 __pycache__/
+tests/fixtures/laferre.txt

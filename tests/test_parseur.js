@@ -34,4 +34,18 @@ ok(!p2.lines.some(l=>l.type==='scene'),'« Acte de naissance » n’est pas un t
 // Fusion d'orthographes et groupes
 const p3=P.parseScript('AMÉLIE : Un.\nAMELIE : Deux.\nAXEL et ALEX : Trois.\nALEX et AXEL : Quatre.','T','');
 ok(p3.roles.length===2&&p3.roles[0].count===2&&p3.roles[1].count===2,'AMÉLIE/AMELIE et AXEL et ALEX/ALEX et AXEL fusionnés');
+// Noms écrits normalement (minuscules), comme dans les PDF de théâtre amateur
+const p5=P.parseScript(['Personnages','Victoire Laferre','Scène 1','Tatiana entre en époussetant.','Victoire : Allez, du nerf !','Tatiana un peu pour elle-même : J’espère que non.','Victoire : Qu’est-ce que tu insinues ?','Mme White en se retournant : Bien, je m’appelle Mme White.','Mme White : Je suis venue','soigner monsieur.','Ursule à Tante Léonie : Rien de cassé ?','Tante Léonie : Non, ça va.','Ursule 2 : Je suis la vraie.','Ursule : Ah bon.','Ursule 2 : Oui.','Tatiana : Oui madame.','Tante Léonie, Victoire, Tatiana : Moi aussi.','Les autres : Moi aussi, moi aussi.','Mais attention : ceci est une phrase.','Titre de la pièce de Machin www.site.com Tous droits réservés','Ursule : Bon.','Titre de la pièce de Machin www.site.com Tous droits réservés','Tante Léonie : Ah.','Titre de la pièce de Machin www.site.com Tous droits réservés','Victoire : Fin.'].join('\n'),'T','');
+const r5=p5.roles.map(r=>r.name);
+ok(['Victoire','Tatiana','Mme White','Ursule','Tante Léonie','Ursule 2'].every(n=>r5.includes(n)),'noms en minuscules reconnus : '+r5.join(', '));
+ok(!r5.includes('Mais')&&!r5.includes('Les'),'« Mais attention : » et « Les autres : » ne créent pas de personnage');
+ok(r5.includes('TOUS')&&r5.includes('Tante Léonie, Victoire, Tatiana'),'répliques collectives reconnues');
+ok(p5.lines.some(l=>l.type==='direction'&&l.text==='un peu pour elle-même'),'didascalie en ligne après un nom en minuscules');
+ok(p5.lines.find(l=>l.role==='Mme White'&&l.text.startsWith('Je suis venue')).text.endsWith('soigner monsieur.'),'suite de réplique rattachée');
+ok(!p5.lines.some(l=>/Tous droits/.test(l.text)),'en-tête répété à chaque page retiré');
+// Pièce de référence en minuscules (hors dépôt, texte protégé) : 634 répliques, compté à la main scène par scène
+const fL=path.join(__dirname,'fixtures','laferre.txt');
+if(fs.existsSync(fL)){const pl=P.parseScript(fs.readFileSync(fL,'utf8'),'L','',true);const n=pl.lines.filter(l=>l.type==='dialogue').length;
+  ok(n===634&&pl.roles.length===17&&pl.scenes.length===9,`L’Affaire Laferre : ${n} répliques, ${pl.roles.length} rôles, ${pl.scenes.length} scènes`);}
+else console.log('SAUTÉ  L’Affaire Laferre (tests/fixtures/laferre.txt absent)');
 console.log(ko?`\n${ko} ÉCHEC(S)`:'\nTOUT OK');process.exit(ko?1:0);
