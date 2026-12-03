@@ -1221,6 +1221,14 @@ const _ROLE=`${_WORD}(?:\\s+(?:${_LINK}\\s+)?${_WORD})*`;
 // ROLE [didascalie entre parenthèses | , didascalie | didascalie en minuscules] : texte
 const DIAL_RE=new RegExp(`^(${_ROLE})\\s*(\\([^)]*\\)|,[^:]{1,100}?|\\s+[a-zàâçéèêëîïôûùüœæ][^:]{0,100}?)?\\s*:\\s*(.+)$`);
 const DIAL_DOT=new RegExp(`^(${_ROLE})\\.\\s+(.+)$`);
+// Noms écrits normalement (« Victoire : », « Tante Léonie : », « Mme White : », « Ursule 2 : »)
+const _LOW="a-zà-öø-ÿœæ";
+const _TWORD=`(?:${_CIV}|[${_UP}][${_LOW}'’\\-]+|\\d{1,2})`;
+const _TROLE=`(?:${_CIV}|[${_UP}][${_LOW}'’\\-]+)(?:\\s+${_TWORD}){0,3}`;
+const DIAL_TITLE=new RegExp(`^(${_TROLE})\\s*(\\([^)]*\\)|,[^:]{1,100}?|\\s+[${_LOW}(][^:]{0,140}?)?\\s*:\\s*(.+)$`);
+const TITLE_ALL=/^(les autres|tous les autres|tous|toutes|tout le monde)\s*:\s*(.+)$/i;
+// Mots qui commencent une phrase, pas un nom de personnage
+const NOT_TITLE=new Set(['LES','LE','LA','L','IL','ELLE','ILS','ELLES','ON','MAIS','ET','ALORS','PUIS','QUAND','SI','UN','UNE','DES','CE','CETTE','CES','NOTE','NOTES','PAGE','SCENE','ACTE','TABLEAU','PERSONNAGES','DE','DU','AU','AUX','EN','POUR','AVEC','APRES','AVANT','PENDANT','ICI','VOILA','OUI','NON','ATTENTION','REMARQUE','DECOR','LIEU','EPOQUE','MUSIQUE','LUMIERE','NOIR','RIDEAU','FIN','TOUS','TOUTES','CHACUN','QUELQUES','TEXTE','AUTEUR','DUREE','NOMBRE','TOTAL','REPLIQUES','ROLE','ROLES']);
 const DIAL_DASH=new RegExp(`^(${_ROLE})\\s*[—–-]{1,2}\\s+(.+)$`);
 // Mots en capitales qui ne sont pas des personnages (« OK. Tu viens ? »)
 const NOT_ROLES=new Set(['OK','NON','OUI','AH','OH','EH','HÉ','HEP','HEIN','BON','BRAVO','STOP','SILENCE','ATTENTION','ALLEZ','NOTE','FIN','PAGE','RIDEAU','NOIR','TOP','AU SECOURS','PAUSE']);
@@ -1245,6 +1253,27 @@ function matchDialogue(line,ctx){
     inlineDir=inlineDir.replace(/^\(|\)$/g,'').replace(/^,\s*/,'').replace(/[,\s]+$/,'').trim();
     return{role,inlineDir,text,strong:true};
   }
+  m=TITLE_ALL.exec(line);
+  if(m)return{role:'TOUS',inlineDir:'',text:m[2].trim(),strong:true};
+  m=DIAL_TITLE.exec(line);
+  if(m&&!NOT_TITLE.has(roleKey(m[1]).split(' ')[0].replace(/[.']/g,''))){
+    const role=cleanRole(m[1]);const raw=(m[2]||'').trim();const text=m[3].trim();
+    const k=roleKey(role);
+    // Didascalies avec deux-points : « Amélie entre avec ses amies : Clara et Sandra. »,
+    // « Chloée pèse sur le bouton et leur fait écouter le message : « Bonjour… »
+    const listeDeNoms=/^(?:(?:Mme|Mlle|M\.)\s*)?[A-ZÀ-Ý][\wà-ÿ'’\-]*(?:\s+[A-ZÀ-Ý0-9][\wà-ÿ'’\-]*)*(?:\s*(?:,|et)\s*(?:(?:Mme|Mlle|M\.)\s*)?[A-ZÀ-Ý][\wà-ÿ'’\-]*(?:\s+[A-ZÀ-Ý0-9][\wà-ÿ'’\-]*)*)+\.?$/.test(text);
+    const citationNarree=/^[«"“]/.test(text)&&raw.length>40;
+    if(text&&!listeDeNoms&&!citationNarree&&(!ctx||(ctx.title.get(k)||0)>=2)){
+      // « Tante Léonie, Victoire, Tatiana : » → réplique de groupe
+      if(ctx&&raw.startsWith(',')){
+        const parts=raw.slice(1).split(/\s*,\s*|\s+et\s+/).map(s=>s.trim()).filter(Boolean);
+        if(parts.length&&parts.every(p=>(ctx.title.get(roleKey(p))||0)>=2))
+          return{role:[role,...parts].join(', '),inlineDir:'',text,strong:true,title:true};
+      }
+      const inlineDir=raw.replace(/^\(|\)$/g,'').replace(/^,\s*/,'').replace(/[,\s]+$/,'').trim();
+      return{role,inlineDir,text,strong:true,title:true};
+    }
+  }
   m=DIAL_DOT.exec(line)||DIAL_DASH.exec(line);
   if(m){
     const role=cleanRole(m[1]);const text=m[2].trim();
@@ -1266,20 +1295,28 @@ function normPDF(t){
           .replace(/([a-zàâçéèêëîïôûùüœæ,;.!?])([A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ][a-zàâçéèêëîïôûùüœæ])/g,'$1 $2');
 }
 function parseScript(raw,title,author,isPDF=false){
-  const linesT=raw.split('\n').map(l=>l.trim()).map(l=>isPDF?normPDF(l):l)
+  let linesT=raw.split('\n').map(l=>l.trim()).map(l=>isPDF?normPDF(l):l)
     .filter(l=>l&&!PAGE_RE.test(l));
+  // En-têtes et pieds de page répétés à chaque page (« Titre de l'auteur — site — droits réservés »)
+  const freq=new Map();linesT.forEach(l=>freq.set(l,(freq.get(l)||0)+1));
+  linesT=linesT.filter(l=>!(l.length>=25&&freq.get(l)>=3&&!/:/.test(l)&&!SCENE_RE.test(l)));
   // 1re passe : rôles sûrs (format « NOM : ») et fréquence des formats faibles (« NOM. », « NOM — »)
-  const ctx={strong:new Set(),weak:new Map()};
+  const ctx={strong:new Set(),weak:new Map(),title:new Map()};
   linesT.forEach(l=>{
     if(SCENE_RE.test(l)||DIR_RE.test(l))return;
     const d=matchDialogue(l);if(!d)return;
     const k=roleKey(d.role);
-    if(d.strong)ctx.strong.add(k);else ctx.weak.set(k,(ctx.weak.get(k)||0)+1);
+    if(d.title)ctx.title.set(k,(ctx.title.get(k)||0)+1);
+    else if(d.strong)ctx.strong.add(k);else ctx.weak.set(k,(ctx.weak.get(k)||0)+1);
   });
-  const lines=[];let scIdx=0,curSc=0,dIdx=0;
+  // Avant le premier titre de scène : page de titre, liste des personnages (« Charlotte : l'aînée »)
+  const firstScene=linesT.findIndex(l=>SCENE_RE.test(l));
+  const lines=[];let scIdx=0,curSc=0,dIdx=0,li=-1;
   const push=o=>{o.idx=lines.length;lines.push(o);};
   linesT.forEach(l=>{
+    li++;
     if(SCENE_RE.test(l)){push({type:'scene',text:l,scIdx});scIdx++;curSc=scIdx-1;return;}
+    if(firstScene>0&&li<firstScene){push({type:'direction',text:l,scIdx:0});return;}
     if(DIR_RE.test(l)){push({type:'direction',text:l.slice(1,-1),scIdx:curSc});return;}
     const d=matchDialogue(l,ctx);
     if(d){
@@ -1288,6 +1325,8 @@ function parseScript(raw,title,author,isPDF=false){
       return;
     }
     const last=lines[lines.length-1];
+    // Didascalie coupée en fin de ligne : la suite commence par une minuscule
+    if(last?.type==='direction'&&/^[a-zàâçéèêëîïôûùüœæ]/.test(l)){last.text+=' '+l;return;}
     if(last?.type==='dialogue'){
       const startsUpper=/^[A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ«"“]/.test(l);
       const prevEndsPunct=/[.!?…»]$/.test(last.text.trim());
