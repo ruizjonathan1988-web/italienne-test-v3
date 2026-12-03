@@ -9,6 +9,6 @@ trap 'kill $SRV' EXIT
 sleep 1
 echo "== Parseur";  node tests/test_parseur.js | tail -1 || exit 1
 echo "== Worker";   node tests/test_worker.mjs | tail -1
-for t in general import voix micro editeur gestes troupe troupe_fiabilite preparer_voix; do
+for t in general import voix micro editeur edition gestes troupe troupe_fiabilite preparer_voix; do
   echo "== $t"; timeout 600 python3 tests/test_$t.py 2>&1 | tail -4
 done
