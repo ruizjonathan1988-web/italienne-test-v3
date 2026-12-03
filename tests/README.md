@@ -12,6 +12,7 @@ Le faux Firebase des tests de troupe (transactions comprises) est dans `faux_fir
 | `test_voix.py` | distribution des voix par genre et âge, ton tiré des didascalies, contexte envoyé à ElevenLabs, SSML Azure |
 | `test_micro.py` | évaluation de la réplique au relâchement du micro (appui maintenu) |
 | `test_editeur.py` | l'éditeur garde le rôle choisi |
+| `test_edition.py` | édition directe depuis l'écran de lecture (appui long) : texte, personnage, didascalie ↔ réplique, couper en deux, fusionner, insérer, supprimer, fenêtre Personnages (renommer avec groupes, voix et rôle choisi, fusionner, supprimer), Annuler ×10, note et marque-page qui suivent, sauvegarde après rechargement, refus pour un membre de session ; captures 380 × 800 dans `/tmp/italiennes-edition-*.png` |
 | `test_gestes.py` | balayage, double tap, bouton « ⏭ MOI », réglage du balayage |
 | `test_troupe.py` | versions du texte, coupes, notes partagées, à deux appareils |
 | `test_troupe_fiabilite.py` | enregistrements qui suivent une nouvelle version (local, cloud, partagés, orphelins gardés), « Nouveau code » qui garde les notes partagées, note écrite par un membre pendant l'envoi d'une version |
