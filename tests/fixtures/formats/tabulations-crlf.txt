@@ -1,0 +1,15 @@
+LE RÉVEIL
+Texte écrit pour les tests d'Italiennes.
+
+Scène 1
+(Une chambre. Un réveil sonne.)
+ALICE	Éteins ce réveil, je t'en supplie.
+TOM	C'est le tien.
+ALICE	Non, le mien fait coucou.
+TOM (bâillant)	Il est sept heures.
+ALICE	Encore cinq minutes.
+TOM	Tu dis ça tous les jours.
+GRAND-MÈRE	Le petit déjeuner est prêt !
+ALICE   Elle a fait des crêpes ?
+GRAND-MÈRE	Avec de la confiture de fraises.
+TOM	J'arrive !
