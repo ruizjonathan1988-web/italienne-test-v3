@@ -2,11 +2,11 @@
 // Compare la réplique dite au micro avec le texte attendu (modèle de similarité de phrases HuggingFace).
 //
 // À déployer à la place du Worker actuel (Cloudflare > Workers > shrill-math-c830 > Modifier le code).
-// Variables à définir dans Paramètres > Variables :
-//   HF_TOKEN        (secret)  ta clé HuggingFace — même valeur qu'aujourd'hui
-//   HF_URL          l'adresse du modèle appelée par ton Worker actuel (recopie-la telle quelle)
-//   ORIGINES        origines autorisées, séparées par des virgules
-//                   ex. https://ruizjonathan1988-web.github.io
+// Aucune variable à créer : il reprend le secret HF_KEY déjà présent sur le Worker.
+// Variables facultatives : HF_URL (autre modèle), ORIGINES (autres origines, séparées par des virgules).
+//
+// HuggingFace a fermé api-inference.huggingface.co (réponse 410) : on passe par router.huggingface.co.
+// Si le modèle multilingue n'y est plus servi, on se rabat sur un second modèle.
 //
 // Protections : seules les pages de l'app peuvent l'appeler depuis un navigateur (contrôle de l'origine
 // et CORS), textes limités en taille, et nombre d'appels limité par adresse IP.
@@ -17,6 +17,11 @@ const MAX_CARACTERES = 600;      // par phrase
 const MAX_APPELS = 40;           // par IP…
 const FENETRE_MS = 60_000;       // …et par minute (mémoire de l'instance, approximatif mais suffisant)
 const compteurs = new Map();
+const ORIGINES_PAR_DEFAUT = 'https://ruizjonathan1988-web.github.io';
+const MODELES = [
+  'https://router.huggingface.co/hf-inference/models/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/pipeline/sentence-similarity',
+  'https://router.huggingface.co/hf-inference/models/sentence-transformers/all-MiniLM-L6-v2/pipeline/sentence-similarity',
+];
 
 function cors(origine) {
   return {
@@ -43,7 +48,7 @@ function tropDAppels(ip) {
 
 export default {
   async fetch(requete, env) {
-    const autorisees = (env.ORIGINES || '').split(',').map(s => s.trim()).filter(Boolean);
+    const autorisees = (env.ORIGINES || ORIGINES_PAR_DEFAUT).split(',').map(s => s.trim()).filter(Boolean);
     const origine = requete.headers.get('Origin') || '';
     const locale = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origine);
     if (!autorisees.includes(origine) && !locale) return reponse({ erreur: 'origine refusée' }, 403, {});
@@ -63,14 +68,23 @@ export default {
       return reponse({ erreur: 'format attendu : {inputs:{source_sentence, sentences:[une phrase]}}' }, 400, entetes);
     if (source.length > MAX_CARACTERES || phrases[0].length > MAX_CARACTERES)
       return reponse({ erreur: 'texte trop long' }, 413, entetes);
-    if (!env.HF_TOKEN || !env.HF_URL) return reponse({ erreur: 'Worker mal configuré (HF_TOKEN / HF_URL)' }, 500, entetes);
+    const cle = env.HF_KEY || env.HF_TOKEN;
+    if (!cle) return reponse({ erreur: 'Worker mal configuré : secret HF_KEY absent' }, 500, entetes);
 
-    const hf = await fetch(env.HF_URL, {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${env.HF_TOKEN}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inputs: { source_sentence: source, sentences: phrases } }),
-    });
-    // On relaie la réponse du modèle telle quelle (y compris 503 « modèle en chauffe », géré par l'app)
-    return new Response(await hf.text(), { status: hf.status, headers: { 'Content-Type': 'application/json', ...entetes } });
+    const adresses = env.HF_URL ? [env.HF_URL] : MODELES;
+    let derniere = null;
+    for (const adresse of adresses) {
+      const hf = await fetch(adresse, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${cle}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ inputs: { source_sentence: source, sentences: phrases } }),
+      });
+      const texte = await hf.text();
+      // Modèle retiré ou introuvable : on essaie le suivant
+      if (hf.status === 404 || hf.status === 410) { derniere = { statut: hf.status, texte }; console.log('Modèle indisponible', hf.status, adresse); continue; }
+      // On relaie le vrai statut (dont 503 « modèle en chauffe », que l'app sait réessayer)
+      return new Response(texte, { status: hf.status, headers: { 'Content-Type': 'application/json', ...entetes } });
+    }
+    return new Response(derniere?.texte || JSON.stringify({ erreur: 'aucun modèle disponible' }), { status: 502, headers: { 'Content-Type': 'application/json', ...entetes } });
   },
 };
