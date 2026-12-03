@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Extrait de word/document.xml écrit pour les tests d'Italiennes : paragraphes, tabulations, tableau, suivi des modifications -->
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>
+<w:p><w:pPr><w:pStyle w:val="Titre2"/><w:tabs><w:tab w:val="left" w:pos="1440"/></w:tabs></w:pPr><w:r><w:t>Scène 1</w:t></w:r></w:p>
+<w:p><w:r><w:t xml:space="preserve">MARIE : </w:t></w:r><w:r><w:t>Bonjour, c'est moi.</w:t></w:r></w:p><w:p><w:r><w:t xml:space="preserve">PAUL : Entre &amp; </w:t></w:r><w:del><w:r><w:delText>mets-toi là</w:delText></w:r></w:del><w:r><w:t>assieds-toi.</w:t></w:r></w:p>
+<w:p/>
+<w:p><w:r><w:t>(Elle s'assoit.)</w:t></w:r></w:p>
+<w:p><w:r><w:t>MARIE</w:t></w:r><w:r><w:tab/><w:t>Je ne reste pas.</w:t></w:r></w:p>
+<w:tbl><w:tr><w:tc><w:p><w:r><w:t>PAUL</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Dommage.</w:t></w:r></w:p></w:tc></w:tr>
+<w:tr><w:tc><w:p><w:r><w:t>MARIE</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>À demain.</w:t></w:r></w:p></w:tc></w:tr></w:tbl>
+<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+</w:body></w:document>

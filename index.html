@@ -214,6 +214,28 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .stat-table td{padding:.32rem .26rem;border-bottom:1px solid var(--line-l);vertical-align:middle}
 .stat-table .num{font-family:'Courier Prime',monospace;text-align:right}
 
+/* ── BILAN D'IMPORT ── */
+#bilan-modal .modal{max-height:90vh;display:flex;flex-direction:column}
+#bilan-modal .modal-body{padding-bottom:1rem}
+.bilan-chiffres{display:flex;gap:.5rem;margin-bottom:.9rem}
+.bilan-chiffre{flex:1;background:var(--paper-d);border-radius:4px;padding:.6rem .3rem;text-align:center}
+.bilan-chiffre b{display:block;font-family:'Courier Prime',monospace;font-size:1.75rem;line-height:1.1;color:var(--ink)}
+.bilan-chiffre span{font-size:.82rem;color:var(--ink-3)}
+.bilan-alerte{border-left:4px solid var(--amber);background:rgba(168,112,32,.13);padding:.6rem .75rem;margin-bottom:.55rem;font-size:.98rem;line-height:1.45;border-radius:0 4px 4px 0;color:var(--ink)}
+.bilan-alerte.grave{border-left-color:var(--red);background:rgba(138,24,24,.11)}
+.bilan-alerte.ok{border-left-color:var(--green);background:rgba(40,104,56,.11)}
+.bilan-sous{font-family:'Courier Prime',monospace;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);margin:1rem 0 .3rem}
+.bilan-roles{list-style:none;margin:0;padding:0}
+.bilan-roles li{display:flex;justify-content:space-between;gap:.6rem;padding:.5rem .15rem;border-bottom:1px solid var(--line-l);font-size:1.02rem}
+.bilan-roles li .num{font-family:'Courier Prime',monospace;color:var(--ink-3);white-space:nowrap}
+.bilan-roles li.rare .num,.bilan-roles li.proche .nom{color:var(--red)}
+.bilan-aide{font-size:.92rem;line-height:1.5;color:var(--ink-2);margin:.2rem 0 .4rem}
+.bilan-aide code{font-family:'Courier Prime',monospace;color:var(--red);font-size:.85rem}
+.bilan-texte{display:none;white-space:pre-wrap;word-break:break-word;font-family:'Courier Prime',monospace;font-size:.82rem;line-height:1.5;background:var(--paper-d);padding:.65rem;max-height:45vh;overflow:auto;border-radius:4px;margin-top:.6rem}
+.bilan-texte.show{display:block}
+.bilan-actions{position:sticky;bottom:0;display:flex;gap:.55rem;padding:.7rem .95rem calc(.7rem + env(safe-area-inset-bottom));background:var(--paper);border-top:1px solid var(--line)}
+.bilan-actions .btn{flex:1;justify-content:center;font-size:.92rem;padding:.8rem .5rem}
+
 /* ── EDITOR ── */
 #editor-area{flex:1;width:100%;border:none;outline:none;resize:none;font-family:'Courier Prime',monospace;font-size:.8rem;line-height:1.72;background:var(--paper);color:var(--ink);padding:.95rem;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .editor-hint{background:var(--paper-d);border-bottom:1px solid var(--line);padding:.45rem .85rem;flex-shrink:0;font-family:'Courier Prime',monospace;font-size:.64rem;color:var(--ink-3);line-height:1.85}
@@ -754,6 +776,38 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 .mic-result-said{font-family:'IM Fell English',serif;font-style:italic;font-size:.82rem;color:rgba(244,238,228,.6);text-align:center;padding:0 1rem;line-height:1.4}
 .mic-retry{background:rgba(244,238,228,.18);border:1px solid rgba(244,238,228,.35);color:var(--paper);font-family:'Courier Prime',monospace;font-size:.72rem;padding:.4rem 1rem;border-radius:2px;cursor:pointer;margin-top:.3rem}
 
+/* ── Édition directe : fenêtres lisibles sur écran étroit (Fold plié), gros boutons ── */
+.ed-ov{position:fixed;inset:0;z-index:210;display:flex;flex-direction:column;justify-content:flex-end;background:rgba(24,18,10,.5)}
+.ed-sheet{background:#F4EEE4;color:#18120A;border-radius:18px 18px 0 0;max-height:94%;display:flex;flex-direction:column;animation:slideUp .22s ease;overflow:hidden}
+.ed-hd{background:#18120A;color:#F4EEE4;padding:13px 16px 14px;flex-shrink:0}
+.ed-title{font-family:'IM Fell English',serif;font-size:1.1rem;line-height:1.3}
+.ed-sub{font-family:'IM Fell English',serif;font-style:italic;font-size:.9rem;color:rgba(244,238,228,.75);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ed-body{padding:12px 12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.ed-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 14px;border:none;border-radius:12px;background:#EBE3D4;color:#18120A;font-family:'IM Fell English',serif;font-size:1rem;text-align:left;cursor:pointer;line-height:1.25}
+.ed-btn .ico{font-size:1.2rem;width:1.6rem;text-align:center;flex-shrink:0}
+.ed-btn .lbl{flex:1;min-width:0;overflow-wrap:anywhere}
+.ed-btn .aside{font-family:'Courier Prime',monospace;font-size:.75rem;color:#7A6248;flex-shrink:0}
+.ed-btn.danger{background:#F0DADA;color:#8A1818}
+.ed-btn.primary{background:#8A1818;color:#F4EEE4;justify-content:center}
+.ed-btn.ghost{background:transparent;border:1.5px solid #C8B898;justify-content:center}
+.ed-btn:disabled{opacity:.45;cursor:default}
+.ed-row{display:flex;gap:8px}
+.ed-row .ed-btn{justify-content:center;text-align:center}
+.ed-ta,.ed-input{width:100%;font-family:'IM Fell English',serif;font-size:1.05rem;line-height:1.5;padding:10px 12px;border:1.5px solid #C8B898;border-radius:10px;background:#FFFDF8;color:#18120A}
+.ed-ta{min-height:8.5rem;resize:vertical}
+.ed-input{min-height:50px}
+.ed-hint{font-size:.9rem;color:#5A4A38;line-height:1.45}
+.ed-sec{font-family:'Courier Prime',monospace;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:#7A6248;margin:8px 2px 0}
+.ed-dot{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+.ed-words{font-family:'IM Fell English',serif;font-size:1.05rem;line-height:2.1;background:#FFFDF8;border:1.5px solid #C8B898;border-radius:10px;padding:8px 10px}
+.ed-word{display:inline;padding:4px 3px;border-radius:6px;cursor:pointer}
+.ed-word.cut-here{background:#8A1818;color:#F4EEE4}
+.ed-word.cut-here::before{content:'✂ '}
+.ed-part{font-family:'IM Fell English',serif;font-size:.95rem;line-height:1.45;padding:8px 10px;border-radius:10px;background:#EBE3D4}
+.ed-part b{font-family:'Courier Prime',monospace;font-size:.75rem;color:#7A6248;display:block}
+#ed-toast{position:fixed;left:.6rem;right:.6rem;bottom:72px;z-index:230;display:flex;align-items:center;gap:10px;background:#18120A;color:#F4EEE4;border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:.95rem;line-height:1.3;animation:slideUp .2s ease}
+#ed-toast .msg{flex:1;min-width:0}
+#ed-toast button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid rgba(244,238,228,.45);background:transparent;color:#F4EEE4;font-family:'Courier Prime',monospace;font-size:.9rem;font-weight:700;cursor:pointer}
 </style>
 <!-- Azure Speech SDK -->
 <script defer src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
@@ -808,8 +862,9 @@ body.has-tabs .play-header{padding:.35rem .68rem}
       </div>
     </div>
     <div class="format-hint">
-      <strong>Formats reconnus :</strong> <code>NOM : réplique</code> · <code>NOM. texte</code> · <code>NOM — texte</code> · nom seul sur sa ligne.<br>
-      <code>(didascalies)</code> entre parenthèses. Scènes sur les mots-clés (Scène, Acte…).
+      <strong>Formats reconnus :</strong> <code>NOM : réplique</code> · <code>Nom : réplique</code> · <code>NOM. — texte</code> · <code>NOM — texte</code> · <code>NOM⇥texte</code> · nom seul sur sa ligne, réplique en dessous.<br>
+      Didascalies <code>(entre parenthèses)</code>, <code>[entre crochets]</code> ou <code>*entre astérisques*</code>. Scènes sur les mots-clés (Scène, Acte, Tableau…).<br>
+      Après l'import, un bilan indique ce que l'app a compris.
     </div>
   </div>
 </div>
@@ -1155,6 +1210,15 @@ body.has-tabs .play-header{padding:.35rem .68rem}
   </div>
 </div>
 
+<!-- ══ BILAN D'IMPORT ══ -->
+<div class="modal-bg" id="bilan-modal" onclick="if(event.target===this)closeBilan()">
+  <div class="modal" role="dialog" aria-labelledby="bilan-titre">
+    <div class="modal-hd"><h2 id="bilan-titre">Bilan de l'import</h2><button class="icon-btn" onclick="closeBilan()" aria-label="Fermer">✕</button></div>
+    <div class="modal-body" id="bilan-body"></div>
+    <div class="bilan-actions" id="bilan-actions"></div>
+  </div>
+</div>
+
 <div class="loading-ovl" id="loading"><div id="load-msg">Chargement…</div><div class="loading-bar"></div><div class="loading-sub" id="load-sub"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -1209,8 +1273,14 @@ function showScreen(n){
 // ════ PARSEUR ════
 // Titres de scène : le mot-clé doit être suivi d'un numéro, d'un ordinal, d'une ponctuation ou de rien
 // (« Acte de naissance… » ou « Tableau des répliques… » ne sont plus pris pour des titres)
-const SCENE_RE=/^(sc[eè]ne|acte|tableau|prologue|[ée]pilogue|partie|chapitre)(?=\s*$|\s*[:.\-–—]|\s+(?:[IVXLCDM]+|\d+|premi[eè]re?|derni[eè]re?|unique|[a-zéèA-ZÉÈ]+i[eè]me)\b)/i;
-const DIR_RE=/^\(.*\)$|^\[.*\]$/;
+const _ORD="premi[eè]re?|second[e]?|derni[eè]re?|unique|[a-zéèA-ZÉÈ]+i[eè]me";
+const _NOMBRE="un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize";
+const SCENE_RE=new RegExp(`^(?:(sc[eè]ne|acte|tableau|prologue|[ée]pilogue|partie|chapitre)(?=\\s*$|\\s*[:.\\-–—]|\\s+(?:[IVXLCDM]+|\\d+|${_ORD})\\b|\\s+(?:${_NOMBRE})(?=\\s*$|\\s*[:.,\\-–—]))|(?:${_ORD})\\s+(?:acte|sc[eè]ne|tableau|partie)(?=\\s*$|\\s*[:.,\\-–—]))`,'i');
+// « I. » seul sur sa ligne (éditions classiques) : titre de scène s'il est suivi de noms (voir parseScript)
+const ROMAN_RE=/^[IVXLC]{1,7}\s*\.?$/;
+// Didascalies seules sur leur ligne : (…), […], *…*, _…_
+const DIR_RE=/^\(.*\)$|^\[.*\]$|^\*+[^*].*\*+$|^_[^_].*_$/;
+const dirText=l=>l.replace(/^[(\[*_]+\s*|\s*[)\]*_]+$/g,'').trim();
 // Numéros de page isolés (« 12 », « - 12 - », « Page 3/40 »)
 const PAGE_RE=/^(?:[-–—]?\s*\d{1,4}\s*[-–—]?|page\s+\d{1,4}(?:\s*\/\s*\d{1,4})?)$/i;
 const _UP='A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ';
@@ -1219,17 +1289,37 @@ const _WORD=`(?:${_CIV}|[${_UP}][${_UP}'’\\-]*)`;
 const _LINK="(?:de|du|des|la|le|les|et|ou)";
 const _ROLE=`${_WORD}(?:\\s+(?:${_LINK}\\s+)?${_WORD})*`;
 // ROLE [didascalie entre parenthèses | , didascalie | didascalie en minuscules] : texte
-const DIAL_RE=new RegExp(`^(${_ROLE})\\s*(\\([^)]*\\)|,[^:]{1,100}?|\\s+[a-zàâçéèêëîïôûùüœæ][^:]{0,100}?)?\\s*:\\s*(.+)$`);
+const DIAL_RE=new RegExp(`^(${_ROLE})\\s*(\\([^)]*\\)|\\[[^\\]]*\\]|,[^:—–]{1,100}?|\\s+[a-zàâçéèêëîïôûùüœæ][^:—–]{0,100}?)?\\s*:\\s*(.+)$`);
 const DIAL_DOT=new RegExp(`^(${_ROLE})\\.\\s+(.+)$`);
 // Noms écrits normalement (« Victoire : », « Tante Léonie : », « Mme White : », « Ursule 2 : »)
 const _LOW="a-zà-öø-ÿœæ";
 const _TWORD=`(?:${_CIV}|[${_UP}][${_LOW}'’\\-]+|\\d{1,2})`;
 const _TROLE=`(?:${_CIV}|[${_UP}][${_LOW}'’\\-]+)(?:\\s+${_TWORD}){0,3}`;
-const DIAL_TITLE=new RegExp(`^(${_TROLE})\\s*(\\([^)]*\\)|,[^:]{1,100}?|\\s+[${_LOW}(][^:]{0,140}?)?\\s*:\\s*(.+)$`);
+const DIAL_TITLE=new RegExp(`^(${_TROLE})\\s*(\\([^)]*\\)|,[^:—–]{1,100}?|\\s+[${_LOW}(][^:—–]{0,140}?)?\\s*:\\s*(.+)$`);
 const TITLE_ALL=/^(les autres|tous les autres|tous|toutes|tout le monde)\s*:\s*(.+)$/i;
 // Mots qui commencent une phrase, pas un nom de personnage
 const NOT_TITLE=new Set(['LES','LE','LA','L','IL','ELLE','ILS','ELLES','ON','MAIS','ET','ALORS','PUIS','QUAND','SI','UN','UNE','DES','CE','CETTE','CES','NOTE','NOTES','PAGE','SCENE','ACTE','TABLEAU','PERSONNAGES','DE','DU','AU','AUX','EN','POUR','AVEC','APRES','AVANT','PENDANT','ICI','VOILA','OUI','NON','ATTENTION','REMARQUE','DECOR','LIEU','EPOQUE','MUSIQUE','LUMIERE','NOIR','RIDEAU','FIN','TOUS','TOUTES','CHACUN','QUELQUES','TEXTE','AUTEUR','DUREE','NOMBRE','TOTAL','REPLIQUES','ROLE','ROLES']);
 const DIAL_DASH=new RegExp(`^(${_ROLE})\\s*[—–-]{1,2}\\s+(.+)$`);
+// Autres séparateurs entre le nom et la réplique (éditions classiques, scénarios, tableaux) :
+// « NOM. — », « Nom. – », « Nom.- », « NOM, à part. — », « NOM — », tabulation, 3 espaces ou plus
+const _DIDA="\\([^)]*\\)|\\[[^\\]]*\\]";
+const _VDIDA=`,(?=[^—–:\\t]*[${_LOW}])[^—–:\\t]{1,140}?`;
+const _SEP="(?:\\.\\s*[—–-]{1,2}|\\s*[—–]{1,2}|\\s+-\\s|\\t+|\\s{3,})";
+const DIAL_SEP=new RegExp(`^(${_ROLE})\\s*(${_DIDA}|${_VDIDA})?\\s*${_SEP}\\s*(.+)$`);
+const DIAL_SEP_T=new RegExp(`^(${_TROLE})\\s*(${_DIDA}|${_VDIDA})?\\s*${_SEP}\\s*(.+)$`);
+// « NOM (à part). Texte » et « Nom (à part). Texte »
+const DIAL_PAR=new RegExp(`^(${_ROLE})\\s*(${_DIDA})\\s*\\.?\\s+(.+)$`);
+const DIAL_PAR_T=new RegExp(`^(${_TROLE})\\s*(${_DIDA})\\s*\\.\\s+(.+)$`);
+// « Victoire. Texte » : seulement si c'est le format dominant du texte et pour des noms qui reviennent
+const DIAL_TDOT=new RegExp(`^(${_TROLE})\\.\\s+(.+)$`);
+// Mots courants suivis d'un point en début de ligne, jamais des noms (« Merci. Au revoir. »)
+const NOT_DOTNAME=new Set(['BON','BIEN','MERCI','PARDON','ALLEZ','TIENS','TENEZ','VOILA','ENFIN','PARFAIT','ATTENDS','ATTENDEZ','VIENS','VENEZ','ECOUTE','ECOUTEZ','REGARDE','REGARDEZ','BONJOUR','BONSOIR','SALUT','AU','EXACTEMENT','EVIDEMMENT','BIEN SUR','POURQUOI','COMMENT','QUOI','DONC','ENSUITE','SILENCE','RIEN','JAMAIS','TOUJOURS','CERTES','HELAS','MONSIEUR','MADAME','MADEMOISELLE','MESSIEURS','MESDAMES','MAMAN','PAPA','DIEU','MON','MA','MES','TON','TA','TES','SON','SA','SES','NOTRE','VOTRE','JE','TU','NOUS','VOUS','MOI','TOI','LUI','EUX','OUI','NON','SI','AH','OH','EH','HEIN','BAH','BOF','ZUT','STOP','ASSEZ','PAUSE','FINI','NOIR','RIDEAU','SUITE','DEBUT','PERSONNAGES','DISTRIBUTION','DECORS','DECOR','COSTUMES','ACCESSOIRES','RESUME','SYNOPSIS','NOTE','REMERCIEMENTS','PREFACE','AVERTISSEMENT','PROLOGUE','EPILOGUE','PEUT-ETRE','VRAIMENT','SUPER','GENIAL','BRAVO','OK','DACCORD','COUCOU','ADIEU','ALLO','ENTREZ','ASSIEDS-TOI','ASSEYEZ-VOUS','CHUT','AIE','OUF','HEP','HOLA','CERTAINEMENT','ABSOLUMENT','JUSTEMENT','NATURELLEMENT','PRECISEMENT','DESOLE','DESOLEE','ENCHANTE','ENCHANTEE','LA','ICI','DEMAIN','HIER','MAINTENANT','AUJOURD','APRES','AVANT','DEHORS','VITE','DOUCEMENT','SUIS-MOI','SUIVEZ-MOI']);
+// Nom seul sur sa ligne, réplique sur les lignes suivantes : « TARTUFFE », « TARTUFFE, à part. »,
+// « TARTUFFE (à part) », « Victoire », « NOM : »
+const HEAD_CAPS=new RegExp(`^(${_ROLE})\\s*(${_DIDA}|${_VDIDA})?\\s*([.:]?)$`);
+const HEAD_TITLE=new RegExp(`^(${_TROLE})\\s*(${_DIDA}|${_VDIDA})?\\s*([.:]?)$`);
+// Liste de noms en capitales sous un titre de scène (« TARTUFFE, LAURENT, DORINE. »)
+const NAMES_LIST=new RegExp(`^${_ROLE}(?:\\s*(?:,|\\bet\\b)\\s*${_ROLE})*\\s*\\.?$`);
 // Mots en capitales qui ne sont pas des personnages (« OK. Tu viens ? »)
 const NOT_ROLES=new Set(['OK','NON','OUI','AH','OH','EH','HÉ','HEP','HEIN','BON','BRAVO','STOP','SILENCE','ATTENTION','ALLEZ','NOTE','FIN','PAGE','RIDEAU','NOIR','TOP','AU SECOURS','PAUSE']);
 const ROLE_COLORS=['#8A1818','#1A3878','#286838','#7A3888','#A87020','#18607A','#5A2818','#384818','#183860','#601838'];
@@ -1243,15 +1333,16 @@ const ALL_ROLES_RE=/^(TOUS|TOUTES|TOUT LE MONDE|ENSEMBLE|TOUS ENSEMBLE|TOUTES EN
 
 function cleanRole(r){return r.trim().replace(/\s+/g,' ').replace(/[.,;!?]+$/,'').trim();}
 function _roleOk(role){return !!role&&/[A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ]{2,}/.test(role);}
-// ctx (facultatif) : {strong:Set, weak:Map} issu de la première passe de parseScript
-function matchDialogue(line,ctx){
+// ctx (facultatif) : {strong:Set, weak:Map, title:Map…} issu de la première passe de parseScript
+// collect : première passe (les formats en minuscules sont tous proposés, puis filtrés à la 2e passe)
+function matchDialogue(line,ctx,collect){
   if(SCENE_RE.test(line))return null;
   let m=DIAL_RE.exec(line);
   if(m){
     const role=cleanRole(m[1]);let inlineDir=(m[2]||'').trim();const text=m[3].trim();
     if(!(_roleOk(role)||/^[A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ]$/.test(role))||!text||NOT_ROLES.has(roleKey(role)))return null;
-    inlineDir=inlineDir.replace(/^\(|\)$/g,'').replace(/^,\s*/,'').replace(/[,\s]+$/,'').trim();
-    return{role,inlineDir,text,strong:true};
+    inlineDir=inlineDir.replace(/^[(\[]|[)\]]$/g,'').replace(/^,\s*/,'').replace(/[,\s]+$/,'').trim();
+    return{role,inlineDir,text,strong:true,colon:true};
   }
   m=TITLE_ALL.exec(line);
   if(m)return{role:'TOUS',inlineDir:'',text:m[2].trim(),strong:true};
@@ -1268,10 +1359,27 @@ function matchDialogue(line,ctx){
       if(ctx&&raw.startsWith(',')){
         const parts=raw.slice(1).split(/\s*,\s*|\s+et\s+/).map(s=>s.trim()).filter(Boolean);
         if(parts.length&&parts.every(p=>(ctx.title.get(roleKey(p))||0)>=2))
-          return{role:[role,...parts].join(', '),inlineDir:'',text,strong:true,title:true};
+          return{role:[role,...parts].join(', '),inlineDir:'',text,strong:true,title:true,colon:true};
       }
       const inlineDir=raw.replace(/^\(|\)$/g,'').replace(/^,\s*/,'').replace(/[,\s]+$/,'').trim();
-      return{role,inlineDir,text,strong:true,title:true};
+      return{role,inlineDir,text,strong:true,title:true,colon:true};
+    }
+  }
+  // « NOM. — Texte », « NOM, à part. — Texte », « NOM\tTexte », « NOM (à part). Texte »
+  m=DIAL_SEP.exec(line)||DIAL_PAR.exec(line);
+  if(m){
+    const role=cleanRole(m[1]);const text=m[3].trim();const k=roleKey(role);
+    if(_roleOk(role)&&text&&!NOT_ROLES.has(k)&&!NOT_TITLE.has(k))
+      return{role,inlineDir:_cleanDir(m[2]),text,strong:true};
+  }
+  // Mêmes formats avec un nom en minuscules : seulement pendant l'analyse (pas dans l'éditeur)
+  // et, à la 2e passe, pour des noms qui reviennent au moins deux fois
+  if(ctx||collect){
+    m=DIAL_SEP_T.exec(line)||DIAL_PAR_T.exec(line);
+    if(m){
+      const role=cleanRole(m[1]);const text=m[3].trim();const k=roleKey(role);
+      if(text&&_titleNameOk(k)&&(!ctx||_nameCount(ctx,k)>=2))
+        return{role,inlineDir:_cleanDir(m[2]),text,strong:true,title:true};
     }
   }
   m=DIAL_DOT.exec(line)||DIAL_DASH.exec(line);
@@ -1283,8 +1391,23 @@ function matchDialogue(line,ctx){
     if(ctx&&!ctx.strong.has(k)&&(ctx.weak.get(k)||0)<2&&k.replace(/[^A-Z]/g,'').length<3)return null;
     return{role,inlineDir:'',text,strong:false};
   }
+  // « Victoire. Texte » : format le plus ambigu (« Merci. Au revoir. »), retenu seulement s'il domine le texte
+  if(ctx||collect){
+    m=DIAL_TDOT.exec(line);
+    if(m){
+      const role=cleanRole(m[1]);const text=m[2].trim();const k=roleKey(role);
+      if(text&&_titleNameOk(k)&&_dotNameOk(k)
+        &&(!ctx||(ctx.tdotMode&&_nameCount(ctx,k)>=2)))
+        return{role,inlineDir:'',text,strong:false,tdot:true};
+    }
+  }
   return null;
 }
+function _cleanDir(r){return String(r||'').trim().replace(/^[(\[]|[)\]]$/g,'').replace(/^,\s*/,'').replace(/[,.\s]+$/,'').trim();}
+function _titleNameOk(k){return !NOT_TITLE.has(k.split(' ')[0].replace(/[.']/g,''))&&!NOT_ROLES.has(k);}
+// « Merci. », « Bien sûr. », « Mon Dieu. » ne sont pas des noms ; « Madame Lune » en est un
+function _dotNameOk(k){const w=k.split(' ');return !NOT_DOTNAME.has(k)&&(w.length===1||!NOT_DOTNAME.has(w[0])||/^(MONSIEUR|MADAME|MADEMOISELLE|MAITRE|DOCTEUR|PERE|MERE|TANTE|ONCLE|PAPA|MAMAN)$/.test(w[0]));}
+function _nameCount(ctx,k){return (ctx.title.get(k)||0)+(ctx.tdot?.get(k)||0)+(ctx.head?.get(k)||0);}
 // Ligne non attribuée qui suit une réplique : est-ce la suite de la réplique ou une didascalie ?
 // Les didascalies sont à la 3e personne (« Il sort. ») ; la parole contient je/tu/vous… ou finit par ? !
 const _DIR_DEBUT=/^(il|elle|ils|elles|on|entre|entrent|sort|sortent|noir|rideau|musique|lumi[èe]re|un temps|temps|pause|silence|tous|toutes|pendant|puis)(?![\p{L}'’])/iu;
@@ -1294,34 +1417,195 @@ function normPDF(t){
   return t.replace(/([A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ]{2,})([a-zàâçéèêëîïôûùüœæ])/g,'$1 $2')
           .replace(/([a-zàâçéèêëîïôûùüœæ,;.!?])([A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ][a-zàâçéèêëîïôûùüœæ])/g,'$1 $2');
 }
-function parseScript(raw,title,author,isPDF=false){
-  let linesT=raw.split('\n').map(l=>l.trim()).map(l=>isPDF?normPDF(l):l)
-    .filter(l=>l&&!PAGE_RE.test(l));
+// ════ EXTRACTION DU TEXTE (fonctions pures, testées par tests/test_parseur.js) ════
+// DOCX : un paragraphe = une ligne ; une ligne de tableau = « cellule<TAB>cellule » (scripts en deux colonnes)
+function docxXmlToText(xml){
+  const ent=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'")
+    .replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d)).replace(/&#x([0-9a-f]+);/gi,(m,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&amp;/g,'&');
+  let x=String(xml||'')
+    .replace(/<mc:Fallback\b[\s\S]*?<\/mc:Fallback>/g,'')        // zones de texte en double
+    .replace(/<w:delText\b[^>]*>[\s\S]*?<\/w:delText>/g,'')      // texte supprimé (suivi des modifications)
+    .replace(/<w:instrText\b[^>]*>[\s\S]*?<\/w:instrText>/g,'')  // codes de champ (PAGE, TOC…)
+    .replace(/<w:tabs\b[\s\S]*?<\/w:tabs>/g,'')                  // taquets de tabulation (mise en page)
+    .replace(/<w:tab\b[^>]*\/>/g,'\t')
+    .replace(/<w:noBreakHyphen\b[^>]*\/>/g,'-').replace(/<w:softHyphen\b[^>]*\/>/g,'')
+    .replace(/<w:(?:br|cr)\b[^>]*\/?>/g,'\n');
+  x=x.replace(/<w:tr\b[\s\S]*?<\/w:tr>/g,tr=>{
+    const cells=(tr.match(/<w:tc\b[\s\S]*?<\/w:tc>/g)||[]).map(tc=>tc.replace(/<\/w:p>/g,' ').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim());
+    return '\n'+cells.filter(Boolean).join('\t')+'\n';
+  });
+  x=x.replace(/<w:p\b[^>]*\/>/g,'\n').replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,'');
+  return ent(x);
+}
+// TXT : UTF-8, UTF-16 (BOM) ou Windows-1252 (fichiers enregistrés sous Windows : « Sc�ne » sinon)
+function decodeTexte(buf){
+  const b=new Uint8Array(buf);
+  if(b[0]===0xFF&&b[1]===0xFE)return new TextDecoder('utf-16le').decode(b);
+  if(b[0]===0xFE&&b[1]===0xFF)return new TextDecoder('utf-16be').decode(b);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}
+  catch{return new TextDecoder('windows-1252').decode(b);}
+}
+
+// ════ BILAN D'IMPORT ════
+function _lev(a,b){
+  if(Math.abs(a.length-b.length)>2)return 9;
+  let prev=Array.from({length:b.length+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur;}
+  return prev[b.length];
+}
+// Deux noms de personnages qui désignent sans doute le même rôle (« Ursule » / « Ursule Poivron », faute de frappe)
+function nomsProches(a,b){
+  // « VOIX DU PÈRE » est un rôle voulu (voix off), pas une variante de « PÈRE »
+  const sansVoix=k=>k.replace(/^VOIX\s+(?:DE\s+LA\s+|DE\s+L'|DE\s+|DU\s+|DES\s+|D')/,'');
+  const ka=roleKey(a),kb=roleKey(b);if(ka===kb||sansVoix(ka)!==ka||sansVoix(kb)!==kb)return false;
+  const [c,l]=ka.length<=kb.length?[ka,kb]:[kb,ka];
+  const wc=c.split(' '),wl=l.split(' ');
+  // « Ursule » / « Ursule Poivron » ou « White » / « Mme White » (mais « Ursule » / « Ursule 2 » sont deux rôles)
+  if(wl.length>wc.length){
+    const reste=wl[0]===wc[0]&&wl.slice(0,wc.length).join(' ')===c?wl.slice(wc.length):wl.slice(-wc.length).join(' ')===c?wl.slice(0,wl.length-wc.length):null;
+    if(reste&&!reste.every(w=>/^\d+$/.test(w)))return true;
+  }
+  if(/\d/.test(ka)||/\d/.test(kb))return false;
+  const d=_lev(ka,kb);
+  // Faute de frappe : même initiale (« MÈRE » / « PÈRE » sont deux rôles), « Chloé » / « Chloée »
+  if(ka[0]!==kb[0])return false;
+  return c.length>=8?d<=2:c.length>=5?d<=1:false;
+}
+// Répliques collectives (« TOUS LES ENFANTS », « LES AUTRES ») : normal qu'elles soient rares
+const _COLLECTIF=/^(?:TOUS|TOUTES|TOUT LE MONDE|LES|ENSEMBLE|LE CHOEUR|CHOEUR|LA FOULE)\b/;
+// Résumé de l'import et alertes quand le texte semble mal reconnu
+function bilanImport(play,raw){
+  const lines=play.lines||[];
+  const dlg=lines.filter(l=>l.type==='dialogue');
+  const first=lines.findIndex(l=>l.type==='scene');
+  const corps=first>=0?lines.slice(first):lines;
+  const dirs=corps.filter(l=>l.type==='direction');
+  const nLignes=String(raw||'').split(/\r\n?|\n/).filter(l=>l.trim()).length;
+  const cDlg=dlg.reduce((a,l)=>a+l.text.length,0),cDir=dirs.reduce((a,l)=>a+l.text.length,0);
+  const roles=(play.roles||[]).map(r=>({name:r.name,count:r.count}));
+  const alertes=[];
+  if(!dlg.length)alertes.push({grave:true,texte:"L'app n'a reconnu aucune réplique : le format du texte n'est peut-être pas reconnu."});
+  else if((dlg.length<10&&nLignes>=40)||(cDlg+cDir>=1500&&cDlg<0.35*(cDlg+cDir)))
+    alertes.push({grave:true,texte:`L'app n'a reconnu que ${dlg.length} réplique${dlg.length>1?'s':''} pour ${nLignes} lignes de texte : le format n'est peut-être pas reconnu.`});
+  const longues=dirs.filter(l=>l.text.length>=180);
+  if(dlg.length&&longues.length>=3&&longues.length>=0.04*dlg.length)
+    alertes.push({grave:false,texte:`${longues.length} didascalies sont très longues : du texte de réplique a peut-être été rangé dans les didascalies.`});
+  const seuls=roles.filter(r=>r.count===1&&roleMembers(r.name).length===1&&!_COLLECTIF.test(roleKey(r.name)));
+  if(dlg.length>=6&&seuls.length){
+    const noms=seuls.slice(0,6).map(r=>`« ${r.name} »`).join(', ')+(seuls.length>6?` et ${seuls.length-6} autre${seuls.length>7?'s':''}`:'');
+    alertes.push({grave:false,texte:seuls.length===1?`${noms} ne parle qu'une fois : vérifiez que ce n'est pas une faute de frappe ou un mot pris pour un nom.`:`${noms} ne parlent qu'une fois : vérifiez que ce ne sont pas des fautes de frappe ou des mots pris pour des noms.`});
+  }
+  const simples=roles.filter(r=>roleMembers(r.name).length===1&&!_COLLECTIF.test(roleKey(r.name)));
+  for(let i=0;i<simples.length;i++)for(let j=i+1;j<simples.length;j++)
+    if(nomsProches(simples[i].name,simples[j].name))
+      alertes.push({grave:false,proches:[simples[i].name,simples[j].name],texte:`« ${simples[i].name} » et « ${simples[j].name} » se ressemblent : est-ce le même personnage ?`});
+  return{repliques:dlg.length,scenes:lines.filter(l=>l.type==='scene').length,roles,alertes,echec:!dlg.length};
+}
+
+// Didascalie évidente au milieu d'un bloc « nom seul sur sa ligne » (scénarios : « Il sort. », « Un temps. »)
+const _BLOC_DIR=/^(?:(?:il|elle|ils|elles|on)\s+(?:sort|sortent|entre|entrent|s['’]en va|s['’]en vont|s['’]éloignent?|s['’]assoit|s['’]assied|s['’]assoient|se l[èe]vent?|revient|reviennent|part|partent|quitte|quittent)(?![\p{L}'’])|(?:entre|entrent|sort|sortent|noir|rideau|un temps|musique|lumi[eè]re|silence|pause)(?![\p{L}'’]))/iu;
+// Nom seul sur sa ligne (candidat) : {role, inlineDir, colon}
+function matchHeader(l){
+  if(SCENE_RE.test(l)||DIR_RE.test(l)||ROMAN_RE.test(l))return null;
+  let m=HEAD_CAPS.exec(l);
+  if(m){
+    const role=cleanRole(m[1]);const k=roleKey(role);
+    if(_roleOk(role)&&!NOT_ROLES.has(k)&&!(NOT_TITLE.has(k)&&!ALL_ROLES_RE.test(k)))return{role,inlineDir:_cleanDir(m[2]),colon:m[3]===':'};
+    return null;
+  }
+  m=HEAD_TITLE.exec(l);
+  if(m){
+    const role=cleanRole(m[1]);const k=roleKey(role);
+    if(_titleNameOk(k)&&_dotNameOk(k))return{role,inlineDir:_cleanDir(m[2]),colon:m[3]===':'};
+  }
+  return null;
+}
+// src : 'pdf' | 'docx' | 'txt' (facultatif). En PDF les lignes vides ne sont que des sauts de page.
+function parseScript(raw,title,author,isPDF=false,src){
+  // Lignes non vides, en gardant la trace des lignes vides (séparateurs de paragraphe en TXT/DOCX)
+  let items=[];let blank=false;
+  for(const r of String(raw||'').split(/\r\n?|\n/)){
+    let l=r.trim();if(isPDF)l=normPDF(l);
+    if(!l){blank=true;continue;}
+    if(PAGE_RE.test(l))continue;
+    items.push({t:l,blank});blank=false;
+  }
   // En-têtes et pieds de page répétés à chaque page (« Titre de l'auteur — site — droits réservés »)
-  const freq=new Map();linesT.forEach(l=>freq.set(l,(freq.get(l)||0)+1));
-  linesT=linesT.filter(l=>!(l.length>=25&&freq.get(l)>=3&&!/:/.test(l)&&!SCENE_RE.test(l)));
-  // 1re passe : rôles sûrs (format « NOM : ») et fréquence des formats faibles (« NOM. », « NOM — »)
-  const ctx={strong:new Set(),weak:new Map(),title:new Map()};
-  linesT.forEach(l=>{
-    if(SCENE_RE.test(l)||DIR_RE.test(l))return;
-    const d=matchDialogue(l);if(!d)return;
+  const freq=new Map();items.forEach(o=>freq.set(o.t,(freq.get(o.t)||0)+1));
+  items=items.filter(o=>!(o.t.length>=25&&freq.get(o.t)>=3&&!/:/.test(o.t)&&!SCENE_RE.test(o.t)));
+  const linesT=items.map(o=>o.t),n=linesT.length;
+  // Texte « aéré » (une ligne vide entre chaque ligne) : les lignes vides ne veulent plus rien dire
+  const useBlank=!(src==='pdf'||(isPDF&&!src))&&items.filter(o=>o.blank).length<0.6*n;
+  // Titres de scène, dont « I. » seul sur sa ligne suivi de noms (éditions classiques)
+  const isScene=linesT.map(l=>SCENE_RE.test(l));
+  linesT.forEach((l,i)=>{
+    const nx=linesT[i+1]||'';
+    if(!isScene[i]&&ROMAN_RE.test(l)&&nx&&!ROMAN_RE.test(nx)&&(NAMES_LIST.test(nx)||matchDialogue(nx)?.strong))isScene[i]=true;
+  });
+  // 1re passe : rôles sûrs (format « NOM : ») et fréquence des formats faibles (« NOM. », « Nom. », « Nom — »)
+  const ctx={strong:new Set(),weak:new Map(),title:new Map(),tdot:new Map(),head:new Map(),tdotMode:false};
+  let nColon=0,nInline=0;
+  const inl=linesT.map((l,i)=>{
+    if(isScene[i]||DIR_RE.test(l))return null;
+    const d=matchDialogue(l,null,true);if(!d)return null;
     const k=roleKey(d.role);
+    if(d.tdot){ctx.tdot.set(k,(ctx.tdot.get(k)||0)+1);return d;}
+    nInline++;if(d.colon)nColon++;
     if(d.title)ctx.title.set(k,(ctx.title.get(k)||0)+1);
     else if(d.strong)ctx.strong.add(k);else ctx.weak.set(k,(ctx.weak.get(k)||0)+1);
+    return d;
   });
+  // « Victoire. Texte » : retenu seulement si c'est le format dominant (sinon « Merci. Au revoir. » ferait un personnage)
+  let nTdot=0;ctx.tdot.forEach((c,k)=>{if(c+(ctx.title.get(k)||0)>=2)nTdot+=c;});
+  ctx.tdotMode=nTdot>=4&&nTdot>nColon;
+  // Nom seul sur sa ligne : il doit revenir (sauf « NOM : »), ne pas être collé à un autre nom
+  // (liste des personnages) et être suivi d'une réplique
+  const firstScene=isScene.findIndex(Boolean);
+  const hRaw=linesT.map((l,i)=>isScene[i]||inl[i]?null:matchHeader(l));
+  const hCount=new Map();hRaw.forEach(h=>{if(h){const k=roleKey(h.role);hCount.set(k,(hCount.get(k)||0)+1);}});
+  const cand=hRaw.map(h=>h&&(h.colon||hCount.get(roleKey(h.role))>=2)?h:null);
+  const head=cand.map((h,i)=>{
+    if(!h||i<firstScene||cand[i-1]||i+1>=n||cand[i+1]||isScene[i+1])return null;
+    if(DIR_RE.test(linesT[i+1])&&(i+2>=n||cand[i+2]||isScene[i+2]))return null;
+    return h;
+  });
+  let nHead=0;head.forEach(h=>{if(h){nHead++;const k=roleKey(h.role);ctx.head.set(k,(ctx.head.get(k)||0)+1);}});
+  const headMode=nHead>=3&&nHead>=0.3*nInline;
+  if(!headMode)ctx.head.clear();
   // Avant le premier titre de scène : page de titre, liste des personnages (« Charlotte : l'aînée »)
-  const firstScene=linesT.findIndex(l=>SCENE_RE.test(l));
-  const lines=[];let scIdx=0,curSc=0,dIdx=0,li=-1;
+  const lines=[];let scIdx=0,curSc=0,dIdx=0;
+  let bloc=null; // réplique ouverte par un nom seul sur sa ligne : {role, line, dlg}
   const push=o=>{o.idx=lines.length;lines.push(o);};
-  linesT.forEach(l=>{
-    li++;
-    if(SCENE_RE.test(l)){push({type:'scene',text:l,scIdx});scIdx++;curSc=scIdx-1;return;}
+  const closeBloc=()=>{if(bloc&&!bloc.dlg&&!bloc.used)push({type:'direction',text:bloc.line,scIdx:curSc});bloc=null;};
+  linesT.forEach((l,li)=>{
+    if(isScene[li]){closeBloc();push({type:'scene',text:l,scIdx});scIdx++;curSc=scIdx-1;return;}
     if(firstScene>0&&li<firstScene){push({type:'direction',text:l,scIdx:0});return;}
-    if(DIR_RE.test(l)){push({type:'direction',text:l.slice(1,-1),scIdx:curSc});return;}
-    const d=matchDialogue(l,ctx);
+    if(headMode&&head[li]){
+      closeBloc();bloc={role:head[li].role,line:l,dlg:null,used:false};
+      if(head[li].inlineDir)push({type:'direction',text:head[li].inlineDir,scIdx:curSc});
+      return;
+    }
+    if(DIR_RE.test(l)){
+      push({type:'direction',text:dirText(l),scIdx:curSc});
+      // Didascalie au milieu d'une tirade : la suite est une nouvelle réplique du même personnage
+      if(bloc){if(bloc.dlg)bloc.used=true;bloc.dlg=null;}
+      return;
+    }
+    let d=matchDialogue(l,ctx);
+    // Dans une tirade (vers, prose), « Madame, … : … » n'est pas un nouveau personnage
+    if(d&&bloc&&d.title&&!ctx.head.has(roleKey(d.role)))d=null;
     if(d){
+      closeBloc();
       if(d.inlineDir)push({type:'direction',text:d.inlineDir,scIdx:curSc});
       push({type:'dialogue',role:d.role,text:d.text,dIdx:dIdx++,scIdx:curSc});
+      return;
+    }
+    if(bloc){
+      const speech=looksLikeSpeech(l);
+      const cut=(_BLOC_DIR.test(l)&&!speech)||((bloc.dlg||bloc.used)&&useBlank&&items[li].blank&&/^[A-ZÀÂÇÉÈÊËÎÏÔÛÙÜŒÆ]/.test(l)&&!speech&&(!bloc.dlg||/[.!?…»]$/.test(bloc.dlg.text)));
+      if(cut){if(bloc.dlg)bloc.used=true;closeBloc();push({type:'direction',text:l,scIdx:curSc});return;}
+      if(!bloc.dlg){bloc.dlg={type:'dialogue',role:bloc.role,text:l,dIdx:dIdx++,scIdx:curSc};push(bloc.dlg);}
+      else bloc.dlg.text+=' '+l;
       return;
     }
     const last=lines[lines.length-1];
@@ -1334,6 +1618,7 @@ function parseScript(raw,title,author,isPDF=false){
     }
     push({type:'direction',text:l,scIdx:curSc});
   });
+  closeBloc();
   return finalizePlay({id:uuid(),title:title||'Pièce sans titre',author:author||'',lines,importedAt:Date.now(),progress:0});
 }
 // Fusionne les orthographes d'un même rôle (AMÉLIE / AMELIE, « AXEL et ALEX » / « ALEX et AXEL »)
@@ -2252,16 +2537,19 @@ async function handleFile(f){
     const ext=f.name.toLowerCase().split('.').pop();let text='';
     if(ext==='pdf'){loading(true,'Extraction PDF…',f.name);text=await extractPDF(f);}
     else if(ext==='docx'){loading(true,'Extraction DOCX…',f.name);text=await extractDOCX(f);}
-    else text=await f.text();
-    const trimmed=text.trim();
-    if(trimmed.length<30){loading(false);toast('Extraction vide — essaie de coller le texte');return;}
+    else text=decodeTexte(await f.arrayBuffer());
+    const trimmed=text.trim();const titre=f.name.replace(/\.[^.]+$/,'');
+    if(trimmed.length<30){
+      loading(false);$('paste-area').value=trimmed;$('play-title').value=titre;showScreen('import');
+      showBilan({lines:[],roles:[]},trimmed,{vide:true,source:ext});return;
+    }
     loading(true,'Analyse…',`${trimmed.length} caractères…`);
     await new Promise(r=>setTimeout(r,55));
-    const play=parseScript(trimmed,f.name.replace(/\.[^.]+$/,''),'',ext==='pdf'||ext==='docx');
+    const play=parseScript(trimmed,titre,'',ext==='pdf'||ext==='docx',ext==='pdf'||ext==='docx'?ext:'txt');
     const dlg=play.lines.filter(l=>l.type==='dialogue').length;
-    if(!dlg){$('paste-area').value=trimmed.slice(0,5000);$('play-title').value=f.name.replace(/\.[^.]+$/,'');loading(false);showScreen('import');toast('Format non reconnu — texte extrait ci-dessous',4000);return;}
+    if(!dlg){$('paste-area').value=trimmed.slice(0,5000);$('play-title').value=titre;loading(false);showScreen('import');showBilan(play,trimmed,{source:ext});return;}
     await DB.put('plays',play);S.plays.unshift(play);loading(false);
-    await openPlay(play.id);toast(`✓ ${dlg} répliques · ${play.roles.length} personnages`);
+    await openPlay(play.id);showBilan(play,trimmed,{source:ext});
     fbUploadPlay(play).catch(()=>{}); // upload cloud en arrière-plan
   }catch(e){loading(false);console.error(e);toast('Erreur : '+e.message);}
 }
@@ -2291,7 +2579,8 @@ async function extractPDF(file){
     const sortedYs=[...lineMap.keys()].sort((a,b)=>b-a);
     for(const y of sortedYs){
       const row=lineMap.get(y).sort((a,b)=>a.transform[4]-b.transform[4]);
-      let line='';row.forEach((it,idx)=>{if(idx>0){const prev=row[idx-1];const gap=it.transform[4]-(prev.transform[4]+prev.width);if(gap>prev.width*0.05||gap>1)line+=' ';}line+=it.str;});
+      // Grand écart après le premier bloc d'une ligne (mise en page en colonnes « NOM      réplique ») : tabulation
+      let line='';row.forEach((it,idx)=>{if(idx>0){const prev=row[idx-1];const gap=it.transform[4]-(prev.transform[4]+prev.width);if(idx===1&&gap>medH*2.5)line+='\t';else if(gap>prev.width*0.05||gap>1)line+=' ';}line+=it.str;});
       const t=line.trim();if(t)out+=t+'\n';
     }
     out+='\n';
@@ -2301,22 +2590,61 @@ async function extractPDF(file){
 async function extractDOCX(file){
   if(!window.JSZip){await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s);});}
   const buf=await file.arrayBuffer();const zip=await JSZip.loadAsync(buf);
-  const xml=await zip.file('word/document.xml').async('string');
-  return xml.replace(/<w:br[^>]*\/?>/gi,'\n').replace(/<w:p(?:\s[^>]*)?\/?>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+  const doc=zip.file('word/document.xml');if(!doc)throw new Error('ce fichier DOCX ne contient pas de texte (word/document.xml absent)');
+  return docxXmlToText(await doc.async('string'));
 }
 async function importFromPaste(){
   const text=$('paste-area').value.trim(),title=$('play-title').value.trim(),author=$('play-author').value.trim();
   if(!text){toast('Colle du texte d\'abord');return;}
   loading(true,'Analyse…','');
   try{
-    const play=parseScript(text,title,author);
+    const play=parseScript(text,title,author,false,'txt');
     const dlg=play.lines.filter(l=>l.type==='dialogue').length;
-    if(!dlg){loading(false);toast('Aucune réplique détectée — vérifiez le format');return;}
+    if(!dlg){loading(false);showBilan(play,text,{source:'coller'});return;}
     await DB.put('plays',play);S.plays.unshift(play);loading(false);
     $('paste-area').value='';$('play-title').value='';$('play-author').value='';
-    await openPlay(play.id);toast(`✓ ${dlg} répliques · ${play.roles.length} personnages`);
+    await openPlay(play.id);showBilan(play,text,{source:'coller'});
     fbUploadPlay(play).catch(()=>{}); // upload cloud en arrière-plan
   }catch(e){loading(false);console.error(e);toast('Erreur : '+e.message);}
+}
+// Bilan affiché juste après un import : chiffres, personnages, alertes si le texte semble mal reconnu
+let _bilanTexte='';
+function showBilan(play,raw,opts={}){
+  const b=bilanImport(play,raw);_bilanTexte=String(raw||'');
+  if(opts.vide)b.alertes.unshift({grave:true,texte:opts.source==='pdf'
+    ?"Ce PDF ne contient presque pas de texte lisible : c'est peut-être un document scanné (une image). Copiez-collez le texte si vous l'avez."
+    :"Le fichier ne contient presque pas de texte lisible."});
+  const pl=(n,mot)=>`${mot}${n>1?'s':''}`;
+  const proches=new Set(b.alertes.flatMap(a=>a.proches||[]));
+  let h=`<div class="bilan-chiffres">
+    <div class="bilan-chiffre"><b id="bilan-nb-repliques">${b.repliques}</b><span>${pl(b.repliques,'réplique')}</span></div>
+    <div class="bilan-chiffre"><b id="bilan-nb-scenes">${b.scenes}</b><span>${pl(b.scenes,'scène')}</span></div>
+    <div class="bilan-chiffre"><b id="bilan-nb-roles">${b.roles.length}</b><span>${pl(b.roles.length,'personnage')}</span></div></div>`;
+  if(b.alertes.length)h+=b.alertes.map(a=>`<div class="bilan-alerte${a.grave?' grave':''}">${a.grave?'⚠️ ':''}${esc(a.texte)}</div>`).join('');
+  else h+=`<div class="bilan-alerte ok">✓ Tout semble bien reconnu.${b.scenes?'':' Aucun titre de scène trouvé : la pièce sera lue comme une seule scène.'}</div>`;
+  if(b.roles.length){
+    h+=`<div class="bilan-sous">Personnages</div><ul class="bilan-roles">`+b.roles.map(r=>
+      `<li class="${r.count===1?'rare':''}${proches.has(r.name)?' proche':''}"><span class="nom">${esc(r.name)}</span><span class="num">${r.count} ${pl(r.count,'réplique')}</span></li>`).join('')+`</ul>`;
+  }
+  if(b.echec)h+=`<p class="bilan-aide">Formats attendus : <code>NOM : réplique</code>, <code>Nom. — réplique</code>, ou le nom seul sur sa ligne avec la réplique en dessous. Le texte reçu reste dans la zone « Coller le texte » : vous pouvez l'arranger puis relancer l'analyse.</p><pre class="bilan-texte" id="bilan-texte"></pre>`;
+  $('bilan-body').innerHTML=h;
+  if(b.echec){
+    const t=_bilanTexte;
+    $('bilan-texte').textContent=t?(t.length>8000?t.slice(0,8000)+'\n\n[… '+(t.length-8000)+' caractères de plus]':t):'(aucun texte reçu)';
+  }
+  $('bilan-actions').innerHTML=b.echec
+    ?`<button class="btn" id="bilan-voir" onclick="bilanVoirTexte()">Voir le texte extrait</button><button class="btn primary" onclick="closeBilan()">Fermer</button>`
+    :`<button class="btn" id="bilan-corriger" onclick="bilanCorriger()">✎ Corriger</button><button class="btn primary" id="bilan-ok" onclick="closeBilan()">C'est bon</button>`;
+  $('bilan-modal').querySelector('.modal').scrollTop=0;
+  $('bilan-modal').classList.add('show');
+  return b;
+}
+function closeBilan(){$('bilan-modal').classList.remove('show');}
+function bilanCorriger(){closeBilan();if(S.play)openEditor();}
+function bilanVoirTexte(){
+  const t=$('bilan-texte');if(!t)return;
+  const on=t.classList.toggle('show');$('bilan-voir').textContent=on?'Masquer le texte':'Voir le texte extrait';
+  if(on)t.scrollIntoView({block:'nearest'});
 }
 
 // ════ OPEN PLAY ════
@@ -2449,7 +2777,7 @@ function renderRoles(){
       <span class="stat">${r.count}r</span>
       ${active?'<span style="margin-left:auto;font-size:.7rem">✓</span>':''}
     </div>`;
-  }).join('');
+  }).join('')+`<div class="sb-item" onclick="closeSidebar();edRolesSheet()"><span class="ico">👥</span><span>Corriger les personnages…</span></div>`;
 }
 function renderModes(){
   $('mode-list').innerHTML=MODES.map(m=>`
@@ -2683,9 +3011,11 @@ function renderScript(){
   const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
   const cutsVisible=showCuts();
   let html='';
-  S.play.lines.forEach(line=>{
-    if(line.type==='scene'){html+=`<div class="scene-hd">${esc(line.text)}</div>`;return;}
-    if(line.type==='direction'){html+=`<div class="s-dir">${esc(line.text)}</div>`;return;}
+  // Appui long (ou clic droit) sur un titre de scène ou une didascalie : menu de correction
+  const lp=li=>`data-li="${li}" ontouchstart="this._lpt=Date.now()" ontouchend="if(Date.now()-this._lpt>600){event.preventDefault();edLineSheet(${li});}" oncontextmenu="event.preventDefault();edLineSheet(${li})"`;
+  S.play.lines.forEach((line,li)=>{
+    if(line.type==='scene'){html+=`<div class="scene-hd" ${lp(li)}>${esc(line.text)}</div>`;return;}
+    if(line.type==='direction'){html+=`<div class="s-dir" ${lp(li)}>${esc(line.text)}</div>`;return;}
     if(line.cut&&!cutsVisible)return; // coupes masquées (réglage « Afficher les coupes »)
     const isMe=isMyLine(line.role),color=roleMap[line.role]||'#8A1818';
     const di=line.dIdx,cur=di===S.lineIdx,bm=S.bookmarks.has(di);
@@ -5750,7 +6080,8 @@ function showRoleLayer(){
         ✓ Commencer — ${esc(S.myRole||S.play.roles[0]?.name||'')}
       </button>
       <button class="role-all-btn" onclick="closeRoleLayer()">Tous ›</button>
-    </div>`;
+    </div>
+    <button id="role-layer-fix" onclick="closeRoleLayer();edRolesSheet()" style="display:block;width:100%;margin-top:.5rem;padding:.55rem;background:none;border:none;font-family:'IM Fell English',serif;font-size:.95rem;color:var(--ink-2);text-decoration:underline;cursor:pointer">✏️ Un nom mal lu ? Corriger les personnages</button>`;
 
   document.body.appendChild(layer);
 }
@@ -5961,6 +6292,13 @@ function renderSettingsTab(tab){
         </div>
         <span style="font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--red);cursor:pointer" onclick="showRoleLayer()">${esc(S.myRole||'—')} ›</span>
       </div>
+      <div class="settings-row" style="cursor:pointer" onclick="edRolesSheet()">
+        <div class="settings-row-info">
+          <div class="settings-row-label">👥 Personnages</div>
+          <div class="settings-row-sub">Renommer, fusionner (faute de frappe), supprimer.</div>
+        </div>
+        <span style="font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--red)">›</span>
+      </div>
 
       <div class="settings-section-label">Mode de répétition</div>
       <div class="mode-grid">
@@ -6101,6 +6439,7 @@ function renderSettingsTab(tab){
         <div class="tool-chip" onclick="openPartage()">🔗 Partager</div>
         <div class="tool-chip" onclick="showStats()">📊 Statistiques</div>
         <div class="tool-chip" onclick="openEditor()">✏️ Éditer le script</div>
+        <div class="tool-chip" id="chip-personnages" onclick="edRolesSheet()">👥 Personnages</div>
       </div>
     `;
 
@@ -6485,7 +6824,7 @@ function showLineMenu(di){
   overlay.style.cssText=`position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;justify-content:flex-end;background:linear-gradient(to bottom,rgba(24,18,10,0) 0%,rgba(24,18,10,.5) 100%)`;
 
   overlay.innerHTML=`
-    <div style="background:#F4EEE4;border-radius:20px 20px 0 0;overflow:hidden;animation:slideUp .22s ease">
+    <div style="background:#F4EEE4;border-radius:20px 20px 0 0;overflow-y:auto;max-height:94vh;animation:slideUp .22s ease">
       <div style="background:#18120A;padding:14px 18px 16px">
         <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:20px;padding:3px 10px 3px 6px;margin-bottom:8px">
           <div style="width:8px;height:8px;border-radius:50%;background:${roleColor};flex-shrink:0"></div>
@@ -6526,6 +6865,7 @@ function showLineMenu(di){
           <span style="font-family:'IM Fell English',serif;font-size:1rem;color:#18120A;flex:1;text-align:left">${d.cut?'Rétablir la réplique':'Couper la réplique'}</span>
           <span style="font-family:'Courier Prime',monospace;font-size:.6rem;color:#7A6248">mise en scène</span>
         </button>`:''}
+        ${_edMenuRows(di)}
         <button onclick="event.stopPropagation();jumpLine(${di});$('line-menu')?.remove()"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;background:#EBE3D4;border-radius:10px;border:none;cursor:pointer;width:100%">
           <span style="font-size:1rem">▶</span>
@@ -6540,6 +6880,502 @@ function showLineMenu(di){
 
   overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.remove();});
   document.body.appendChild(overlay);
+}
+
+// ════ ÉDITION DIRECTE ════
+// Corrections du texte depuis l'écran de lecture (appui long sur une ligne), sans passer par
+// l'éditeur brut : texte, personnage, type de ligne, fusion, coupure en deux, insertion,
+// suppression, et fenêtre « Personnages » (renommer, fusionner, supprimer).
+// Chaque modification : copie des lignes pour « Annuler », finalizePlay, rattachement des notes,
+// surlignages, marque-pages, position et enregistrements (remapLocalPlayData), sauvegarde, re-rendu.
+// Les index de répliques sont suivis par identité de ligne (pas par le texte) : une réplique
+// dont on corrige le texte garde sa note. En session de troupe, seul le créateur modifie le texte.
+const ED_UNDO_MAX=20;
+let _edUndo=[],_edBusy=false,_edToastT=null;
+function canEditText(){return canCutLine();}
+function _edDenied(){
+  if(canEditText())return false;
+  toast('🔒 Seul le metteur en scène (créateur de la session) peut modifier le texte',3800);
+  return true;
+}
+function _edSig(lines){return JSON.stringify(lines.map(l=>[l.type,l.role||'',l.text]));}
+function _edCleanName(n){return String(n||'').replace(/\s+/g,' ').trim();}
+function _edNameError(n){
+  if(!n)return'Le nom est vide';
+  if(/[:#]/.test(n))return'Le nom ne peut pas contenir « : » ni « # »';
+  if(n.length>60)return'Nom trop long (60 caractères au plus)';
+  return'';
+}
+function _edCleanText(t){return String(t||'').replace(/\s*\n\s*/g,' ').replace(/[ \t]+/g,' ').trim();}
+// idx, scIdx et dIdx recalculés (même convention que l'éditeur de texte)
+function _edReindex(lines){
+  let sc=0,cur=0,d=0;
+  lines.forEach((l,i)=>{
+    l.idx=i;
+    if(l.type==='scene'){l.scIdx=sc;cur=sc;sc++;}else l.scIdx=cur;
+    if(l.type==='dialogue')l.dIdx=d++;
+    else{delete l.role;delete l.dIdx;delete l.cut;}
+  });
+}
+function _edRep(n){return n>1?`Les ${n} répliques`:n===1?'La réplique':'Aucune réplique';}
+function _edKind(l){return l.type==='dialogue'?'Réplique de '+l.role:l.type==='direction'?'Didascalie':'Titre de scène';}
+function _edVoiceState(){
+  return JSON.parse(JSON.stringify({voices:S.voiceAssignments||{},profiles:S.voiceProfiles||{},cast:S.roleCast||{},myRoles:S.myRoles||[],myRole:S.myRole||null}));
+}
+// Distribution des voix et rôles choisis : suivent les personnages renommés {ancien: nouveau}
+function _edRenameVoices(ren){
+  [S.voiceAssignments,S.voiceProfiles,S.roleCast].forEach(o=>{
+    if(!o)return;
+    Object.entries(ren).forEach(([a,b])=>{if(a===b||!(a in o))return;if(!(b in o))o[b]=o[a];delete o[a];});
+  });
+  S.myRoles=[...new Set((S.myRoles||[]).map(r=>ren[r]||r))];
+  if(S.myRole&&ren[S.myRole])S.myRole=ren[S.myRole];
+}
+// « AXEL et ALEX » → « AXELLE et ALEX » quand AXEL devient AXELLE
+function _edRenameIn(role,old,neu){
+  if(role===old)return neu;
+  const parts=String(role||'').split(/(\s+(?:et|ou)\s+|\s*,\s*)/i);
+  if(parts.length<3)return role;
+  let ch=false;
+  const out=parts.map((p,i)=>i%2?p:(roleKey(p)===roleKey(old)?(ch=true,neu):p)).join('');
+  return ch?out:role;
+}
+// Notes, surlignages, marque-pages des répliques qui disparaissent : gardés pour « Annuler »
+async function _edLost(playId,map,oldCount){
+  const lost={gone:[],notes:{},highlights:{},bookmarks:[]};
+  for(let i=0;i<oldCount;i++)if(map[i]===undefined)lost.gone.push(i);
+  if(!lost.gone.length)return lost;
+  const n=(await DB.get('notes',playId))?.data||{},h=(await DB.get('highlights',playId))?.data||{};
+  const bms=(await DB.getAll('bookmarks')).filter(b=>b.playId===playId);
+  lost.gone.forEach(i=>{
+    if(n[i])lost.notes[i]=n[i];
+    if(h[i])lost.highlights[i]=h[i];
+    const b=bms.find(x=>x.lineIdx===i);if(b)lost.bookmarks.push(b);
+  });
+  return lost;
+}
+async function _edRestoreLost(playId,lost){
+  if(!lost||!lost.gone.length)return;
+  if(Object.keys(lost.notes).length){
+    const r=(await DB.get('notes',playId))?.data||{};Object.assign(r,lost.notes);
+    await DB.put('notes',{id:playId,data:r});
+  }
+  if(Object.keys(lost.highlights).length){
+    const r=(await DB.get('highlights',playId))?.data||{};Object.assign(r,lost.highlights);
+    await DB.put('highlights',{id:playId,data:r});
+  }
+  for(const b of lost.bookmarks)await DB.put('bookmarks',{...b,id:`${playId}_${b.lineIdx}`});
+  // Enregistrements mis de côté sous une clé « orpheline » : remis sur leur réplique (sur cet appareil)
+  const pre=`rec_${playId}_`;
+  lost.gone.forEach(di=>{
+    if(localStorage.getItem(pre+di))return;
+    let best=null;
+    for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(`${pre}orphelin${di}-`)&&(!best||k>best))best=k;}
+    if(best){try{localStorage.setItem(pre+di,localStorage.getItem(best));localStorage.removeItem(best);}catch{}}
+  });
+}
+async function _edCommit(play,map,oldCount,newCount){
+  const ident=oldCount===newCount&&Object.keys(map).length===oldCount&&Object.entries(map).every(([o,n])=>+o===n);
+  const res=ident?null:await remapLocalPlayData(play.id,map,newCount);
+  await DB.put('plays',play);
+  const i=S.plays.findIndex(p=>p.id===play.id);if(i>=0)S.plays[i]=play;
+  return res;
+}
+// Re-rendu après modification, en gardant la position de lecture et le défilement
+async function _edRefresh(lineIdx){
+  const play=S.play;
+  S.dialogues=play.lines.filter(l=>l.type==='dialogue');
+  S.lineIdx=Math.max(0,Math.min(lineIdx,S.dialogues.length-1));
+  // Rôles choisis : nom exact, sinon nom fusionné par finalizePlay (variantes d'accents ou de casse)
+  const canon=n=>play.roles.find(r=>r.name===n)?.name||play.roles.find(r=>groupKey(r.name)===groupKey(n))?.name;
+  const keep=[...new Set((S.myRoles||[]).map(canon).filter(Boolean))];
+  if(keep.length){S.myRoles=keep;if(!keep.includes(S.myRole))S.myRole=keep[0];}
+  else{S.myRole=play.roles[0]?.name||null;S.myRoles=S.myRole?[S.myRole]:[];}
+  // Marque-pages : rôle et début du texte à jour (loadBookmarks s'en sert pour les retrouver)
+  const bms=(await DB.getAll('bookmarks')).filter(b=>b.playId===play.id);
+  for(const b of bms){
+    const d=S.dialogues[b.lineIdx];
+    if(d&&(b.role!==d.role||b.snippet!==d.text.slice(0,40)))await DB.put('bookmarks',{...b,role:d.role,snippet:d.text.slice(0,40)});
+  }
+  S.notes=(await DB.get('notes',play.id))?.data||{};
+  S.bookmarks=await loadBookmarks(play.id);
+  await loadHighlights(play.id);
+  S.revealed=new Set();S.searchMatches=[];
+  try{TTS.autoAssign(play.roles);}catch{}
+  _syncVoiceByPlay();saveSettings();
+  const sv=$('script-view'),top=sv?sv.scrollTop:0;
+  renderSidebar();
+  if(S.mode==='karaoke')renderKaraoke();
+  else{
+    renderScript();renderScrubber();updateScrubberCursor();
+    if(sv){const b=sv.style.scrollBehavior;sv.style.scrollBehavior='auto';sv.scrollTop=top;sv.style.scrollBehavior=b;}
+  }
+  updateProg();updateSceneHighlight();updatePrevContext();renderScenePips();updateFabPlay();
+  await DB.put('positions',{id:play.id,lineIdx:S.lineIdx});
+  if(troupeMeta())troupeAttachNotes();
+}
+// mutate(lignes copiées, ren) modifie la copie ; renvoie false pour ne rien faire.
+// ren : renommages de personnages {ancien: nouveau}, pour les couleurs, voix et rôles choisis.
+async function edApply(label,mutate){
+  if(!S.play||_edBusy)return false;
+  if(_edDenied())return false;
+  const play=S.play;
+  let d=0;
+  const work=play.lines.map(l=>{const c={...l};if(l.type==='dialogue')c._o=d++;return c;});
+  const oldCount=d,ren={};
+  if(mutate(work,ren)===false)return false;
+  _edReindex(work);
+  const newD=work.filter(l=>l.type==='dialogue');
+  if(!newD.length){work.forEach(l=>delete l._o);toast('La pièce doit garder au moins une réplique');return false;}
+  _edBusy=true;
+  try{
+    stopAll();
+    // Ancien index → nouvel index, par identité de ligne (injectif : une copie ne reprend pas l'index)
+    const map={};
+    newD.forEach(l=>{if(l._o!==undefined&&map[l._o]===undefined)map[l._o]=l.dIdx;});
+    work.forEach(l=>delete l._o);
+    const entry={playId:play.id,label,lines:play.lines.map(l=>({...l})),roles:JSON.parse(JSON.stringify(play.roles||[])),
+      editedAt:play.editedAt,inv:{},voice:_edVoiceState()};
+    Object.entries(map).forEach(([o,n])=>{entry.inv[n]=+o;});
+    entry.lost=await _edLost(play.id,map,oldCount);
+    // Un personnage renommé garde sa couleur
+    Object.entries(ren).forEach(([a,b])=>{const r=play.roles.find(x=>x.name===a);if(r&&!play.roles.some(x=>x.name===b))r.name=b;});
+    play.lines=work;finalizePlay(play);
+    play.editedAt=Date.now();entry.after=play.editedAt;
+    if(Object.keys(ren).length)_edRenameVoices(ren);
+    const res=await _edCommit(play,map,oldCount,newD.length);
+    await _edRefresh(_remapPos(S.lineIdx,map,newD.length));
+    entry.sig=_edSig(play.lines);entry.afterRoles=JSON.stringify(S.myRoles);
+    _edUndo.push(entry);if(_edUndo.length>ED_UNDO_MAX)_edUndo.shift();
+    _edToast(label+_recBilan(res));
+    return true;
+  }catch(e){console.error('[Édition]',e);toast('Modification impossible : '+e.message);return false;}
+  finally{_edBusy=false;}
+}
+function _edLastUndo(){const e=_edUndo[_edUndo.length-1];return e&&S.play&&e.playId===S.play.id?e:null;}
+async function edUndo(){
+  const e=_edLastUndo();
+  if(!e){toast('Rien à annuler');return false;}
+  if(_edBusy)return false;
+  if(_edDenied())return false;
+  const play=S.play;
+  if(_edSig(play.lines)!==e.sig){
+    _edUndo=_edUndo.filter(x=>x.playId!==play.id);
+    toast('Le texte a changé depuis (éditeur ou nouvelle version) : annulation impossible',4200);return false;
+  }
+  _edBusy=true;
+  try{
+    stopAll();_edUndo.pop();
+    const cur=play.lines.filter(l=>l.type==='dialogue');
+    const lines=e.lines.map(l=>({...l}));
+    const old=lines.filter(l=>l.type==='dialogue');
+    // Coupes posées ou retirées depuis la modification : elles suivent la réplique
+    Object.entries(e.inv).forEach(([n,o])=>{if(cur[n]&&old[o]){if(cur[n].cut)old[o].cut=true;else delete old[o].cut;}});
+    play.lines=lines;play.roles=e.roles;finalizePlay(play);
+    if(play.editedAt===e.after){if(e.editedAt)play.editedAt=e.editedAt;else delete play.editedAt;}
+    else play.editedAt=Date.now();
+    S.voiceAssignments=e.voice.voices;S.voiceProfiles=e.voice.profiles;S.roleCast=e.voice.cast;
+    if(JSON.stringify(S.myRoles)===e.afterRoles){S.myRoles=e.voice.myRoles;S.myRole=e.voice.myRole;}
+    const res=await _edCommit(play,e.inv,cur.length,old.length);
+    await _edRestoreLost(play.id,e.lost);
+    await _edRefresh(_remapPos(S.lineIdx,e.inv,old.length));
+    _edToast('↶ Annulé : '+e.label.split(' · ')[0]+_recBilan(res),!!_edLastUndo());
+    return true;
+  }catch(err){console.error('[Édition]',err);toast('Annulation impossible : '+err.message);return false;}
+  finally{_edBusy=false;}
+}
+function _edToast(msg,undo=true){
+  $('ed-toast')?.remove();clearTimeout(_edToastT);
+  const t=document.createElement('div');t.id='ed-toast';t.setAttribute('role','status');
+  t.innerHTML=`<span class="msg">${esc(msg)}</span>${undo?'<button id="ed-toast-undo">↶ Annuler</button>':''}`;
+  document.body.appendChild(t);
+  t.querySelector('button')?.addEventListener('click',ev=>{ev.stopPropagation();t.remove();edUndo();});
+  _edToastT=setTimeout(()=>t.remove(),7000);
+}
+
+// ── Fenêtres (feuilles en bas d'écran, gros boutons)
+function _edClose(){$('ed-sheet')?.remove();}
+function _edOpen(title,sub,body,acts){
+  // Le toast « Annuler » cacherait le bas de la fenêtre : celle-ci propose aussi Annuler
+  $('line-menu')?.remove();_edClose();$('ed-toast')?.remove();
+  const ov=document.createElement('div');ov.id='ed-sheet';ov.className='ed-ov';
+  ov.innerHTML=`<div class="ed-sheet" role="dialog" aria-label="${esc(title)}">
+    <div class="ed-hd"><div class="ed-title">${esc(title)}</div>${sub?`<div class="ed-sub">${esc(sub)}</div>`:''}</div>
+    <div class="ed-body">${body}</div></div>`;
+  ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  ov.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const f=acts&&acts[b.dataset.act];if(f)f(b);else _edClose();}));
+  document.body.appendChild(ov);
+  // Clavier du téléphone ouvert : la fenêtre remonte au-dessus (sinon les boutons sont cachés)
+  const vv=window.visualViewport;
+  if(vv){
+    const fit=()=>{
+      if(!ov.isConnected){vv.removeEventListener('resize',fit);vv.removeEventListener('scroll',fit);return;}
+      ov.style.bottom=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop))+'px';
+    };
+    vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit();
+  }
+  return ov;
+}
+function _edUndoBtn(last){return last?_edBtn('undo','↶','Annuler : '+last.label.split(' · ')[0],{id:'ed-act-undo'}):'';}
+function _edBtn(act,ico,label,o={}){
+  return`<button class="ed-btn${o.cls?' '+o.cls:''}" data-act="${act}"${o.id?` id="${o.id}"`:''}${o.disabled?' disabled':''}>${ico?`<span class="ico">${ico}</span>`:''}<span class="lbl">${esc(label)}</span>${o.aside?`<span class="aside">${esc(o.aside)}</span>`:''}</button>`;
+}
+function _edLockSheet(){
+  _edOpen('Modifier le texte','',`<div class="ed-hint">🔒 En session de troupe, seul le metteur en scène (créateur de la session) peut modifier le texte, pour que tout le monde garde la même version. Tu peux poser une note sur la réplique, ou lui demander la correction.</div>${_edBtn('close','','Fermer',{cls:'ghost'})}`);
+}
+// Retrouve l'index actuel d'une ligne (la fenêtre a pu rester ouverte pendant une autre modification)
+function _edIdx(ref){const i=S.play?S.play.lines.indexOf(ref):-1;if(i<0)toast('Cette ligne a changé entre-temps');return i;}
+// Fenêtre de saisie d'un texte
+function _edTextSheet(title,sub,initial,okLabel,cb){
+  const ov=_edOpen(title,sub,`<textarea class="ed-ta" id="ed-text" rows="5">${esc(initial||'')}</textarea>
+    <div class="ed-row">${_edBtn('cancel','','Annuler',{cls:'ghost'})}${_edBtn('ok','✓',okLabel,{cls:'primary',id:'ed-ok'})}</div>`,{
+    cancel:_edClose,
+    ok:()=>{const t=_edCleanText($('ed-text').value);if(!t){toast('Le texte est vide');return;}_edClose();cb(t);},
+  });
+  const ta=ov.querySelector('#ed-text');
+  setTimeout(()=>{ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);},60);
+}
+// Fenêtre de saisie d'un nom de personnage
+function _edNameSheet(title,sub,initial,cb){
+  const ov=_edOpen(title,sub,`<input class="ed-input" id="ed-name" type="text" autocomplete="off" autocapitalize="characters" value="${esc(initial||'')}">
+    <div class="ed-row">${_edBtn('cancel','','Annuler',{cls:'ghost'})}${_edBtn('ok','✓','Valider',{cls:'primary',id:'ed-ok'})}</div>`,{
+    cancel:_edClose,
+    ok:()=>{const n=_edCleanName($('ed-name').value),err=_edNameError(n);if(err){toast(err);return;}_edClose();cb(n);},
+  });
+  const inp=ov.querySelector('#ed-name');
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ov.querySelector('#ed-ok').click();}});
+  setTimeout(()=>{inp.focus();inp.select();},60);
+}
+function _edConfirm(title,sub,hint,okIco,okLabel,cb,danger=true){
+  _edOpen(title,sub,`${hint?`<div class="ed-hint">${hint}</div>`:''}
+    <div class="ed-row">${_edBtn('cancel','','Garder',{cls:'ghost'})}${_edBtn('ok',okIco,okLabel,{cls:danger?'danger':'primary',id:'ed-ok'})}</div>`,{
+    cancel:_edClose,ok:()=>{_edClose();cb();},
+  });
+}
+function _edRoleBtn(r,i,aside){
+  return`<button class="ed-btn" data-act="role" data-i="${i}"><span class="ed-dot" style="background:${_safeColor(r.color)}"></span><span class="lbl">${esc(r.name)}</span><span class="aside">${esc(aside)}</span></button>`;
+}
+function _edSortedRoles(except){
+  return S.play.roles.filter(r=>r.name!==except).sort((a,b)=>a.name.localeCompare(b.name,'fr',{sensitivity:'base'}));
+}
+// Choix d'un personnage : existant, nouveau, ou (o.allowDirection) didascalie → cb(null)
+function _edPickRole(title,sub,o,cb){
+  const roles=_edSortedRoles(o.except);
+  let body='';
+  if(o.suggest)body+=`<div class="ed-sec">Suggestion</div>`+_edBtn('suggest','💡',o.suggest.role,{aside:'« '+o.suggest.text.slice(0,18)+'… »'});
+  body+=_edBtn('new','＋','Nouveau personnage…');
+  if(o.allowDirection)body+=_edBtn('dir','📜','Didascalie (sans personnage)');
+  body+=`<div class="ed-sec">Personnages de la pièce</div>`;
+  body+=roles.map((r,i)=>_edRoleBtn(r,i,r.count+' rép.'+(r.name===o.current?' · actuel':''))).join('');
+  body+=_edBtn('cancel','','Annuler',{cls:'ghost'});
+  _edOpen(title,sub,body,{
+    cancel:_edClose,
+    suggest:()=>{_edClose();cb(o.suggest.role,true);},
+    dir:()=>{_edClose();cb(null);},
+    new:()=>_edNameSheet('Nouveau personnage',sub,'',n=>cb(n)),
+    role:b=>{_edClose();cb(roles[+b.dataset.i].name);},
+  });
+}
+
+// ── Menu d'une ligne
+// Lignes ajoutées au menu d'appui long d'une réplique (showLineMenu)
+function _edMenuRows(di){
+  $('ed-toast')?.remove(); // le menu s'ouvre en bas d'écran, là où est le toast
+  const d=S.dialogues[di];if(!d||!S.play)return'';
+  const li=S.play.lines.indexOf(d);if(li<0)return'';
+  if(!canEditText())return`<button class="ed-btn" id="line-menu-locked" onclick="event.stopPropagation();_edLockSheet()"><span class="ico">🔒</span><span class="lbl">Seul le metteur en scène peut modifier le texte</span></button>`;
+  return`<button class="ed-btn" id="line-menu-edit" onclick="event.stopPropagation();edEditText(${li})"><span class="ico">✏️</span><span class="lbl">Modifier le texte</span></button>
+    <button class="ed-btn" id="line-menu-more" onclick="event.stopPropagation();edLineSheet(${li})"><span class="ico">🛠</span><span class="lbl">Corriger : personnage, fusion, insertion…</span></button>`;
+}
+function edLineSheet(li){
+  if(!S.play)return;const l=S.play.lines[li];if(!l)return;
+  if(!canEditText()){_edLockSheet();return;}
+  const prev=S.play.lines[li-1];
+  const canMerge=!!prev&&((l.type==='scene')===(prev.type==='scene'));
+  const prevLbl=!prev?'':prev.type==='dialogue'?prev.role:prev.type==='direction'?'didascalie':'titre';
+  const words=l.text.split(/\s+/).filter(Boolean).length;
+  const last=_edLastUndo();
+  let body=_edBtn('edit','✏️','Modifier le texte',{id:'ed-act-edit'});
+  if(l.type==='dialogue')body+=_edBtn('role','🎭','Changer de personnage',{aside:l.role,id:'ed-act-role'});
+  if(l.type!=='direction')body+=_edBtn('todir','📜','En faire une didascalie',{id:'ed-act-todir'});
+  if(l.type!=='dialogue')body+=_edBtn('todlg','💬','En faire une réplique',{id:'ed-act-todlg'});
+  if(l.type!=='scene')body+=_edBtn('toscene','🎬','En faire un titre de scène',{id:'ed-act-toscene'});
+  body+=_edBtn('merge','🔗','Fusionner avec la ligne précédente',{disabled:!canMerge,aside:canMerge?prevLbl:'',id:'ed-act-merge'});
+  body+=_edBtn('split','✂️','Couper en deux lignes…',{disabled:words<2,id:'ed-act-split'});
+  body+=_edBtn('insert','➕','Insérer une réplique après',{id:'ed-act-insert'});
+  body+=_edBtn('del','🗑','Supprimer la ligne',{cls:'danger',id:'ed-act-del'});
+  body+=`<div class="ed-sec">Toute la pièce</div>`;
+  body+=_edBtn('roles','👥','Personnages (renommer, fusionner…)',{id:'ed-act-roles'});
+  body+=_edUndoBtn(last);
+  body+=_edBtn('editor','📝','Éditeur du texte complet');
+  body+=_edBtn('close','','Fermer',{cls:'ghost'});
+  _edOpen(_edKind(l),'« '+l.text.slice(0,110)+(l.text.length>110?'…':'')+' »',body,{
+    edit:()=>edEditText(li),role:()=>edChangeRole(li),todir:()=>edToDirection(li),todlg:()=>edToDialogue(li),
+    toscene:()=>edToScene(li),merge:()=>edMerge(li),split:()=>edSplit(li),insert:()=>edInsertAfter(li),
+    del:()=>edDelete(li),roles:()=>edRolesSheet(),undo:()=>{_edClose();edUndo();},editor:()=>{_edClose();openEditor();},
+  });
+}
+function edEditText(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;
+  _edTextSheet('Modifier le texte',_edKind(l),l.text,'Enregistrer',t=>{
+    if(t===l.text)return;
+    const i=_edIdx(l);if(i<0)return;
+    edApply(l.type==='dialogue'?'Réplique modifiée':l.type==='direction'?'Didascalie modifiée':'Titre de scène modifié',w=>{w[i].text=t;});
+  });
+}
+function edChangeRole(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l||l.type!=='dialogue')return;
+  _edPickRole('Changer de personnage','« '+l.text.slice(0,80)+' »',{current:l.role},name=>{
+    if(name===l.role)return;
+    const i=_edIdx(l);if(i<0)return;
+    edApply('Personnage changé : '+name,w=>{w[i].role=name;});
+  });
+}
+function edToDirection(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;_edClose();
+  edApply('Ligne changée en didascalie',w=>{w[li].type='direction';});
+}
+function edToScene(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;_edClose();
+  edApply('Ligne changée en titre de scène',w=>{w[li].type='scene';});
+}
+function edToDialogue(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;
+  // « ROSALIE : Bonjour » resté en didascalie : on propose ROSALIE et on retire le nom du texte
+  let sug=null;
+  try{const m=matchDialogue(l.text);if(m&&m.role&&m.text)sug={role:m.role,text:m.text,dir:m.inlineDir||''};}catch{}
+  _edPickRole('En faire une réplique','« '+l.text.slice(0,80)+' »',{suggest:sug},(name,fromSug)=>{
+    const i=_edIdx(l);if(i<0)return;
+    edApply('Ligne changée en réplique de '+name,w=>{
+      const x=w[i];x.type='dialogue';x.role=name;
+      if(fromSug){x.text=sug.text;if(sug.dir)w.splice(i,0,{type:'direction',text:sug.dir});}
+    });
+  });
+}
+function edMerge(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li],p=S.play?.lines[li-1];if(!l||!p)return;
+  if((l.type==='scene')!==(p.type==='scene')){toast('Un titre de scène ne se fusionne qu\'avec un titre de scène');return;}
+  _edClose();
+  edApply('Lignes fusionnées',w=>{w[li-1].text=(w[li-1].text+' '+w[li].text).trim();w.splice(li,1);});
+}
+// Coupure : endroit par défaut = fin de phrase la plus proche du milieu
+function _edDefaultCut(toks){
+  let best=Math.max(1,Math.floor(toks.length/2)),dist=Infinity;
+  for(let i=1;i<toks.length;i++){
+    if(/[.!?…»]$/.test(toks[i-1])&&Math.abs(i-toks.length/2)<dist){best=i;dist=Math.abs(i-toks.length/2);}
+  }
+  return best;
+}
+function edSplit(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;
+  const toks=l.text.split(/\s+/).filter(Boolean);
+  if(toks.length<2){toast('Ligne trop courte pour être coupée');return;}
+  let at=_edDefaultCut(toks);
+  const who=l.type==='dialogue'?l.role:l.type==='direction'?'didascalie':'titre';
+  const ov=_edOpen('Couper en deux lignes',_edKind(l),`<div class="ed-hint">Touche le mot qui commencera la deuxième ligne.</div>
+    <div class="ed-words" id="ed-words">${toks.map((t,i)=>`<span class="ed-word" data-w="${i}">${esc(t)}</span>`).join(' ')}</div>
+    <div class="ed-part"><b>1re ligne · ${esc(who)}</b><span id="ed-p1"></span></div>
+    <div class="ed-part"><b>2e ligne · ${esc(who)}</b><span id="ed-p2"></span></div>
+    <div class="ed-row">${_edBtn('cancel','','Annuler',{cls:'ghost'})}${_edBtn('ok','✂','Couper ici',{cls:'primary',id:'ed-ok'})}</div>`,{
+    cancel:_edClose,
+    ok:()=>{
+      const a=toks.slice(0,at).join(' '),b=toks.slice(at).join(' ');
+      _edClose();const i=_edIdx(l);if(i<0)return;
+      edApply('Ligne coupée en deux',w=>{const x=w[i],y={...x};delete y._o;x.text=a;y.text=b;w.splice(i+1,0,y);});
+    },
+  });
+  const upd=()=>{
+    ov.querySelectorAll('.ed-word').forEach(s=>s.classList.toggle('cut-here',+s.dataset.w===at));
+    ov.querySelector('#ed-p1').textContent=toks.slice(0,at).join(' ');
+    ov.querySelector('#ed-p2').textContent=toks.slice(at).join(' ');
+  };
+  ov.querySelector('#ed-words').addEventListener('click',e=>{const s=e.target.closest('.ed-word');if(!s)return;const w=+s.dataset.w;if(w>0){at=w;upd();}});
+  upd();
+}
+function edInsertAfter(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;
+  _edPickRole('Insérer après cette ligne','Qui parle ?',{allowDirection:true},name=>{
+    _edTextSheet(name?'Nouvelle réplique de '+name:'Nouvelle didascalie','Insérée après : « '+l.text.slice(0,60)+' »','',name?'Insérer la réplique':'Insérer',t=>{
+      const i=_edIdx(l);if(i<0)return;
+      edApply(name?'Réplique insérée':'Didascalie insérée',w=>{w.splice(i+1,0,name?{type:'dialogue',role:name,text:t}:{type:'direction',text:t});});
+    });
+  });
+}
+function edDelete(li){
+  if(_edDenied())return;
+  const l=S.play?.lines[li];if(!l)return;
+  const hasNote=l.type==='dialogue'&&S.notes[l.dIdx];
+  _edConfirm('Supprimer cette ligne ?',_edKind(l)+' · « '+l.text.slice(0,90)+' »',
+    (hasNote?'La note posée sur cette réplique sera retirée. ':'')+'Le bouton « Annuler » remet la ligne'+(hasNote?' et sa note':'')+'.',
+    '🗑','Supprimer',()=>{const i=_edIdx(l);if(i<0)return;edApply(l.type==='dialogue'?'Réplique supprimée':'Ligne supprimée',w=>{w.splice(i,1);});});
+}
+
+// ── Personnages : renommer, fusionner, supprimer
+function edRolesSheet(){
+  if(!S.play)return;
+  if(!canEditText()){_edLockSheet();return;}
+  const roles=_edSortedRoles();
+  const last=_edLastUndo();
+  _edOpen('Personnages',`${roles.length} personnages · ${S.dialogues.length} répliques`,
+    `<div class="ed-hint">Touche un personnage pour le renommer, le fusionner avec un autre (faute de frappe, nom mal lu) ou le supprimer.</div>`+
+    roles.map((r,i)=>_edRoleBtn(r,i,r.count+' rép.')).join('')+
+    _edUndoBtn(last)+
+    _edBtn('close','','Fermer',{cls:'ghost'}),{
+    role:b=>edRoleActions(roles[+b.dataset.i].name),undo:()=>{_edClose();edUndo();},
+  });
+}
+function edRoleActions(name){
+  const r=S.play?.roles.find(x=>x.name===name);if(!r)return;
+  const groups=S.play.roles.filter(x=>x.name!==name&&_edRenameIn(x.name,name,'\u0001')!==x.name).map(x=>x.name);
+  _edOpen(name,`${r.count} réplique${r.count>1?'s':''}`+(groups.length?` · aussi dans : ${groups.join(', ')}`:''),
+    _edBtn('rename','✏️','Renommer…',{id:'ed-role-rename'})+
+    _edBtn('merge','🔗','Fusionner avec un autre personnage…',{id:'ed-role-merge'})+
+    _edBtn('del','🗑','Supprimer ce personnage…',{cls:'danger',id:'ed-role-del'})+
+    _edBtn('back','‹','Retour aux personnages',{cls:'ghost'}),{
+    rename:()=>edRenameRolePrompt(name),merge:()=>edMergeRolePrompt(name),del:()=>edDeleteRolePrompt(name),back:edRolesSheet,
+  });
+}
+function edRenameRolePrompt(name){
+  _edNameSheet('Renommer '+name,'Toutes ses répliques suivent, ainsi que les groupes (« A et B »), la distribution des voix et le rôle choisi.',name,neu=>{
+    if(neu===name)return;
+    const other=S.play.roles.find(r=>r.name!==name&&roleKey(r.name)===roleKey(neu));
+    edRenameRole(name,other?other.name:neu);
+  });
+}
+function edMergeRolePrompt(name){
+  _edPickRole(`Fusionner ${name} avec…`,`Les répliques de ${name} passent au personnage choisi, qui garde son nom et sa voix.`,{except:name},target=>{
+    const r=S.play.roles.find(x=>x.name===name);
+    _edConfirm(`Fusionner dans ${target} ?`,'',`${_edRep(r?.count||0)} de <b>${esc(name)}</b> ${(r?.count||0)>1?'deviennent des répliques':'devient une réplique'} de <b>${esc(target)}</b>.`,'🔗','Fusionner',()=>edRenameRole(name,target),false);
+  });
+}
+function edDeleteRolePrompt(name){
+  const r=S.play.roles.find(x=>x.name===name);
+  _edConfirm(`Supprimer ${name} ?`,'',`${(r?.count||0)>1?`Ses ${r.count} répliques deviennent des didascalies`:'Sa réplique devient une didascalie'} (« ${esc(name)} : texte »). Les notes posées dessus sont retirées. Le bouton « Annuler » remet tout.`,
+    '🗑','Supprimer',()=>edDeleteRole(name));
+}
+// Renommer (neu nouveau) ou fusionner (neu déjà dans la pièce)
+function edRenameRole(old,neu){
+  const merge=S.play.roles.some(r=>r.name===neu);
+  return edApply((merge?`${old} fusionné dans ${neu}`:`${old} renommé ${neu}`),(w,ren)=>{
+    let n=0;
+    w.forEach(l=>{if(l.type!=='dialogue')return;const r=_edRenameIn(l.role,old,neu);if(r!==l.role){ren[l.role]=r;l.role=r;n++;}});
+    if(!n)return false;
+  });
+}
+function edDeleteRole(name){
+  return edApply(`Personnage supprimé : ${name}`,w=>{
+    let n=0;
+    w.forEach(l=>{if(l.type==='dialogue'&&l.role===name){l.type='direction';l.text=`${name} : ${l.text}`;n++;}});
+    if(!n)return false;
+  });
 }
 
 // ════ PWA + INIT ════
