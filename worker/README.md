@@ -4,8 +4,9 @@ Le micro de l'app compare ce que l'enfant a dit au texte attendu grâce à un mo
 appelé par un Worker Cloudflare qui garde la clé HuggingFace secrète.
 
 Pour remplacer le Worker actuel (`shrill-math-c830`) :
-1. Dans Cloudflare, ouvre le Worker, note l'adresse du modèle HuggingFace qu'il appelle, puis colle à la place le contenu de `score-semantique.js`.
-2. Dans Paramètres > Variables : `HF_TOKEN` (secret, ta clé actuelle), `HF_URL` (l'adresse notée), `ORIGINES` = `https://ruizjonathan1988-web.github.io`.
-3. Déploie, puis vérifie dans l'app qu'une réplique dite au micro obtient bien un score.
+1. Dans Cloudflare, ouvre le Worker shrill-math-c830, « Modifier le code », colle le contenu de `score-semantique.js` à la place de tout, puis « Déployer ». Rien d’autre : le secret HF_KEY existant est repris.
+2. Dans l'app, dis une réplique au micro : un score doit s'afficher.
+
+Si aucun score n'apparaît, ouvre les journaux (Logs) du Worker. « Modèle indisponible » sur les deux adresses veut dire que HuggingFace ne sert plus ces modèles : l'app se contente alors du score simple, sans planter.
 
 Test sans Cloudflare : `node tests/test_worker.mjs`.
