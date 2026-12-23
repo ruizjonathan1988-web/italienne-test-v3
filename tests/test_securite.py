@@ -53,7 +53,7 @@ with sync_playwright() as p:
     def parcourir(pg):
         pg.evaluate("""async()=>{const p=S.plays[0];renderLibrary();await openPlay(p.id);await new Promise(r=>setTimeout(r,500));
           document.querySelector('.play-card')?.click();closeRoleLayer();toggleSceneDropdown();document.querySelector('.scene-dropdown-item')?.click();
-          await testCache();await showStats();closeStats();renderSettingsTab('technique');openFilRouge();showScreen('play');
+          await showStats();closeStats();renderSettingsTab('technique');openFilRouge();showScreen('play');
           document.querySelector('.scene-pip')?.click();await new Promise(r=>setTimeout(r,400));}""")
     with A.expect_file_chooser() as fc: A.evaluate("$('btn-import-json').click()")
     fc.value.set_files(files=[{'name': 'x.json', 'mimeType': 'application/json', 'buffer': json.dumps(mal).encode()}])
@@ -143,8 +143,8 @@ with sync_playwright() as p:
 
     E("switchTab('biblio')"); ouvrir(A, role='PAUL'); E("setShowNums(true)")
     check(E("document.querySelector('.s-num').textContent") == '1', 'numéros de répliques affichés'); E("setShowNums(false)")
-    E("switchTab('reglages');renderSettingsTab('technique');testCache()"); A.wait_for_timeout(300)
-    check(E("$('cache-gh-status2').textContent") != '', 'Réglages : le résultat du test de cache s’affiche')
+    E("switchTab('reglages');renderSettingsTab('technique');$('az-key2').value='x';$('az-status').textContent='Résultat'"); A.wait_for_timeout(300)
+    check(E("$('az-status2').textContent") == 'Résultat', 'Réglages : le résultat du test de clé s’affiche')
 
     print('── Micro')
     E("""(()=>{window.SpeechRecognition=class{start(){window.__rec=(window.__rec||0)+1;

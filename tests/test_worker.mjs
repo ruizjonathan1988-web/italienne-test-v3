@@ -20,5 +20,7 @@ let appels=[];globalThis.fetch=async(u)=>{appels.push(u);return appels.length===
 r=await w.fetch(req(APP,bon,'7.7.7.7'),env);ok(r.status===200&&(await r.text())==='[0.8]'&&appels.length===2&&appels[0].includes('multilingual'),'modèle retiré → repli sur le second');
 globalThis.fetch=async()=>new Response('{"error":"x"}',{status:410});
 r=await w.fetch(req(APP,bon,'6.6.6.6'),env);ok(r.status===502,'aucun modèle → 502 (l’app affiche alors le score simple)');
+globalThis.fetch=async()=>{throw new Error('réseau');};
+r=await w.fetch(req(APP,bon,'4.4.4.4'),env);ok(r.status===502&&r.headers.get('Access-Control-Allow-Origin')===APP,'HuggingFace injoignable → 502 avec CORS');
 r=await w.fetch(req(APP,bon,'5.5.5.5'),{});ok(r.status===500,'sans secret → 500 explicite');
 console.log(ko?`${ko} ÉCHEC(S)`:'TOUT OK');process.exit(ko?1:0);

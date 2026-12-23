@@ -77,7 +77,6 @@ textarea.txt-input{min-height:120px;resize:vertical;font-size:.8rem;line-height:
 .my-cue-btn{font-size:1.3rem;gap:.15rem}
 .my-cue-btn span{font-family:'Courier Prime',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.04em;color:var(--red)}
 .play-title-hd{font-family:'IM Fell English',serif;font-size:.86rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mode-badge{font-family:'Courier Prime',monospace;font-size:.58rem;text-transform:uppercase;letter-spacing:.1em;color:var(--red);border:1px solid var(--red);padding:.1rem .28rem;border-radius:1px;flex-shrink:0}
 .play-layout{display:flex;flex:1;overflow:hidden;position:relative}
 
 /* ── SIDEBAR ── */
@@ -190,7 +189,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .bb-btn.active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .bb-btn.accent{border-color:var(--red);color:var(--red)}
 .bb-btn.accent.active{background:var(--red);color:var(--paper)}
-.bb-progress{font-family:'Courier Prime',monospace;font-size:.67rem;color:var(--ink-3);white-space:nowrap;min-width:38px;text-align:center}
 
 /* ── SOUFFLEUR ── */
 .souffleur-hint{position:fixed;bottom:60px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--ink-2);color:var(--paper);padding:.42rem 1.1rem;border-radius:17px;font-family:'IM Fell English',serif;font-style:italic;font-size:1.08rem;box-shadow:0 4px 14px var(--shadow);opacity:0;transition:all .24s;pointer-events:none;z-index:55;max-width:80vw;text-align:center}
@@ -293,9 +291,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 }
 .autochain-bar.show{display:block}
 /* ── PRESET VOIX BOUTONS ── */
-.vp-btn{transition:all .15s;font-family:'Crimson Pro',serif!important;white-space:nowrap}
-.vp-btn:active{transform:scale(.95)}
-.vp-active{box-shadow:0 1px 4px rgba(0,0,0,.2)}
 /* ══ JEU : MÉTHODE DES LETTRES ══ */
 .jeu-screen{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--paper)}
 /* Barre de progression du haut */
@@ -333,8 +328,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .jw-punct{font-family:'IM Fell English',serif;font-size:1.2rem;color:var(--ink-3);margin-left:-.15rem}
 /* Zone de saisie */
 .jeu-input-zone{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:100%;max-width:400px;padding-bottom:.5rem}
-.jeu-key-hint{font-family:'Courier Prime',monospace;font-size:.72rem;color:var(--ink-4);text-align:center}
-.jeu-key-letter{font-size:1.6rem;font-weight:700;color:var(--red);font-family:'IM Fell English',serif;min-height:2rem;line-height:1}
 .jeu-skip-btn{font-family:'Courier Prime',monospace;font-size:.62rem;color:var(--ink-4);background:none;border:1px solid var(--line);border-radius:2px;padding:.18rem .55rem;cursor:pointer;margin-top:.15rem}
 /* Flash overlay correct/wrong */
 .jeu-flash{position:fixed;inset:0;pointer-events:none;z-index:90;opacity:0;transition:opacity .12s}
@@ -383,7 +376,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .quiz-blank.wrong{background:rgba(138,24,24,.2);color:var(--red)}
 .quiz-input-row{display:flex;gap:.45rem;flex-shrink:0}
 .quiz-input{
-  flex:1;border:2px solid var(--line);border-radius:2px;
+  flex:1;min-width:0;border:2px solid var(--line);border-radius:2px;
   padding:.52rem .75rem;font-family:'Crimson Pro',serif;font-size:1rem;
   background:var(--paper);color:var(--ink);outline:none;
   transition:border-color .2s;
@@ -490,14 +483,8 @@ body.dark-mode .blanc-word{background:#3A3028}
 body.dark-mode .souffleur-hint{background:#2A2420}
 #btn-dark-mode.active{color:var(--amber)}
 
-.reco-overlay{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);background:rgba(24,18,10,.92);color:var(--paper);padding:.6rem 1.3rem;border-radius:6px;font-family:'IM Fell English',serif;font-size:1rem;z-index:60;display:none;flex-direction:column;align-items:center;gap:.35rem;min-width:220px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.4)}
-.reco-overlay.show{display:flex}
-.reco-text{color:var(--amber);font-size:.82rem;line-height:1.5;max-width:260px}
-.reco-pulse{width:10px;height:10px;border-radius:50%;background:var(--red);animation:rpulse 1s infinite}
 @keyframes rpulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.5}}
 /* ── ENREGISTREMENT ── */
-.rec-indicator{position:fixed;top:48px;left:.6rem;background:var(--red);color:var(--paper);font-family:'Courier Prime',monospace;font-size:.62rem;padding:.18rem .42rem;border-radius:1px;z-index:60;display:none;animation:rpulse .8s infinite}
-.rec-indicator.show{display:block}
 /* ── SURLIGNAGE MOTS ── */
 .s-text .hl-word{background:rgba(168,112,32,.28);border-radius:2px;cursor:pointer;border-bottom:1.5px solid var(--amber)}
 .s-text .hl-word:hover{background:rgba(168,112,32,.5)}
@@ -747,8 +734,6 @@ body.dark-mode .souffleur-hint{background:#2A2420}
 
 /* ══ NOUVELLE UX ══ */
 /* ── Masquer sidebar et boutons redondants en mode onglets ── */
-.play-header .icon-btn:nth-child(2){display:none}
-.play-header .mode-badge{display:none}
 body.has-tabs .play-header{padding:.35rem .68rem}
 
   /* ── ÉVALUATION VOCALE ── */
@@ -809,6 +794,29 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 #ed-toast{position:fixed;left:.6rem;right:.6rem;bottom:72px;z-index:230;display:flex;align-items:center;gap:10px;background:#18120A;color:#F4EEE4;border-radius:12px;padding:8px 8px 8px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:.95rem;line-height:1.3;animation:slideUp .2s ease}
 #ed-toast .msg{flex:1;min-width:0}
 #ed-toast button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid rgba(244,238,228,.45);background:transparent;color:#F4EEE4;font-family:'Courier Prime',monospace;font-size:.9rem;font-weight:700;cursor:pointer}
+
+/* ── Zones tactiles : au moins 40 px, sans grossir le dessin ── */
+.scene-bar-nav{padding:0 .3rem}
+.scene-bar-btn{min-width:44px;min-height:40px;font-size:1.15rem;padding:0}
+.scene-pip{position:relative}
+.scene-pip::before{content:'';position:absolute;left:0;right:0;top:-6px;bottom:-9px}
+.fav-btn,.card-actions .btn{min-width:40px;min-height:40px;justify-content:center;align-items:center}
+.settings-tab{min-height:42px}
+.settings-body .btn,.settings-body .seg-opt,.settings-body .tool-chip,#search-bar button{min-height:38px}
+.settings-body .segment .seg-opt{display:flex;align-items:center;justify-content:center;line-height:1.15}
+.sw{width:40px;height:22px;border-radius:11px}
+.sw::after{width:20px;height:20px}
+.sw.on::after{left:19px}
+.sw::before{content:'';position:absolute;inset:-11px -6px}
+.jeu-screen .btn,#jeu-screen button{min-height:40px}
+.script-view{-webkit-touch-callout:none}
+.s-line,.scene-hd,.s-dir{-webkit-user-select:none;user-select:none}
+.rec-badge{background:none;border:none;cursor:pointer;font-size:.9rem;padding:.3rem .5rem;margin:-.3rem 0}
+.rec-live{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;font-family:'Courier Prime',monospace;font-size:1.8rem}
+.rec-dot{width:16px;height:16px;border-radius:50%;background:#8A1818;animation:rpulse .8s infinite}
+.aide-appui{display:flex;align-items:center;gap:.7rem;padding:.55rem .8rem;background:var(--ink);color:var(--paper);font-size:.88rem;line-height:1.35;flex-shrink:0}
+.aide-appui span{flex:1}
+.aide-appui button{min-height:40px;padding:0 .8rem;border:1px solid currentColor;border-radius:8px;background:none;color:inherit;font-family:inherit;font-size:.85rem;cursor:pointer}
 </style>
 <!-- Azure Speech SDK -->
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
@@ -948,8 +956,6 @@ body.has-tabs .play-header{padding:.35rem .68rem}
           <button class="btn" style="font-size:.68rem;padding:.28rem" id="btn-test-az" onclick="testAZKey()">▶ Tester</button>
         </div>
         <div id="az-status" style="font-family:'Courier Prime',monospace;font-size:.62rem;margin-top:.35rem"></div>
-        <button class="btn" style="font-size:.65rem;padding:.22rem;margin-top:.3rem;width:100%" onclick="testCache()">🔍 Tester le cache GitHub</button>
-        <div id="cache-gh-status" style="font-family:'Courier Prime',monospace;font-size:.6rem;margin-top:.28rem;line-height:1.5"></div>
       </div>
       <!-- Cache audio ElevenLabs -->
       <div class="sb-section">
@@ -990,15 +996,15 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 <main class="play-main" id="play-main">
       <div class="scene-nav-bar" id="scene-nav-bar">
         <button class="scene-nav-btn" onclick="navScene(-1)">‹ Préc.</button>
-        <span class="timer-display stopped" id="timer-display" onclick="toggleTimer()" title="Minuteur — tap pour démarrer/arrêter · maintien pour reset">00:00</span>
         <span class="scene-nav-title" id="scene-nav-title" onclick="toggleSceneDropdown()" style="font-size:.78rem"></span>
         <button class="scene-nav-btn" onclick="navScene(1)">Suiv. ›</button>
       </div>
       <div class="scene-bar-new" id="scene-bar-new" style="display:none">
         <div class="scene-bar-nav">
-          <button class="scene-bar-btn" onclick="navScene(-1)">‹</button>
+          <button class="scene-bar-btn" onclick="navScene(-1)" aria-label="Scène précédente">‹</button>
           <span class="scene-bar-title" onclick="toggleSceneDropdown()" id="scene-bar-title">Scène 1</span>
-          <button class="scene-bar-btn" onclick="navScene(1)">›</button>
+          <span class="timer-display stopped" id="timer-display" style="display:none" onclick="toggleTimer()" title="Toucher : démarrer ou arrêter. Appui long : remettre à zéro">00:00</span>
+          <button class="scene-bar-btn" onclick="navScene(1)" aria-label="Scène suivante">›</button>
         </div>
         <div class="scene-progress" id="scene-pips"></div>
       </div>
@@ -1014,7 +1020,33 @@ body.has-tabs .play-header{padding:.35rem .68rem}
       </div>
     </main>
   </div>
-  <!-- ══ NOUVELLE BOTTOM BAR — 4 ONGLETS ══ -->
+<!-- BARRE TIMER MIC -->
+<div id="mic-timer-bar" style="display:none;position:fixed;top:0;left:0;right:0;height:4px;z-index:130;background:var(--line-l)">
+  <div id="mic-timer-fill" style="height:100%;background:var(--amber);width:100%;border-radius:0 2px 2px 0"></div>
+</div>
+
+<!-- FAB PLAY -->
+<div class="fab-play" id="fab-play"
+  onclick="onFabTap()"
+  onpointerdown="onFabPointerDown(event)"
+  onpointerup="onFabPointerUp(event)"
+  onpointercancel="onFabPointerUp(event)">▶</div>
+ <div class="mic-overlay" id="mic-overlay">
+  <div class="mic-prompt" id="mic-prompt">À toi de parler…</div>
+  <div class="mic-circle">🎤</div>
+  <div class="mic-wave"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div style="display:flex;gap:.6rem">
+    <button class="mic-retry" id="mic-fini" onclick="_micFini()">✓ J'ai fini</button>
+    <button class="mic-retry" onclick="stopMicEval()" style="background:rgba(244,238,228,.12)">Annuler</button>
+  </div>
+</div>
+<div class="mic-result" id="mic-result"></div>
+  <div class="souffleur-hint" id="souffleur-hint"></div>
+  <div class="loop-badge" id="loop-badge">🔁 Boucle active</div>
+  <div class="autochain-bar" id="autochain-bar"><div class="autochain-bar-fill" id="autochain-bar-fill"></div></div>
+</div>
+
+<!-- ══ ONGLETS (texte, marques, réglages) ══ -->
 <div class="tab-bar" id="tab-bar" style="display:none">
   <button class="tab-item active" id="tab-biblio" onclick="switchTab('biblio')">
     <span class="tab-ico">🏠</span>
@@ -1032,39 +1064,6 @@ body.has-tabs .play-header{padding:.35rem .68rem}
     <span class="tab-ico">⚙️</span>
     <span class="tab-lbl">Réglages</span>
   </button>
-</div>
-
-<!-- BARRE TIMER MIC -->
-<div id="mic-timer-bar" style="display:none;position:fixed;top:0;left:0;right:0;height:4px;z-index:130;background:var(--line-l)">
-  <div id="mic-timer-fill" style="height:100%;background:var(--amber);width:100%;border-radius:0 2px 2px 0"></div>
-</div>
-
-<!-- FAB PLAY -->
-<div class="fab-play" id="fab-play"
-  onclick="onFabTap()"
-  onpointerdown="onFabPointerDown(event)"
-  onpointerup="onFabPointerUp(event)"
-  onpointercancel="onFabPointerUp(event)">▶</div>
- <div class="mic-overlay" id="mic-overlay">
-  <div class="mic-prompt" id="mic-prompt">À toi de parler…</div>
-  <div class="mic-circle">🎤</div>
-  <div class="mic-wave"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-  <button class="mic-retry" onclick="stopMicEval()" style="background:rgba(244,238,228,.12)">Annuler</button>
-</div>
-<div class="mic-result" id="mic-result"></div>
-  <div class="souffleur-hint" id="souffleur-hint"></div>
-  <div class="loop-badge" id="loop-badge">🔁 Boucle active</div>
-  <div class="rec-indicator" id="rec-indicator">⏺ REC</div>
-  <div class="autochain-bar" id="autochain-bar"><div class="autochain-bar-fill" id="autochain-bar-fill"></div></div>
-  <div class="reco-overlay" id="reco-overlay">
-    <div style="display:flex;align-items:center;gap:.6rem">
-      <div class="reco-pulse"></div>
-      <span>Écoute en cours…</span>
-    </div>
-    <div class="reco-text" id="reco-text">Dites votre réplique</div>
-    <div id="reco-score" style="font-family:'Courier Prime',monospace;font-size:.7rem;color:var(--ink-4)"></div>
-    <button class="btn" style="margin-top:.2rem;font-size:.7rem;padding:.25rem .7rem" onclick="stopReco()">Arrêter</button>
-  </div>
 </div>
 
 <!-- ══ MARQUES ══ -->
@@ -1279,6 +1278,7 @@ function showScreen(n,sansHistorique){
   }
   // Le bouton ▶ n'a de sens que sur le texte
   $('fab-play').classList.toggle('show',n==='play'&&!!S.play);
+  $('tab-bar').style.display=S.play&&['play','marques','reglages'].includes(n)?'flex':'none';
   if(n==='play'&&S.play){
     _currentTab='texte';
     ['biblio','texte','marques','reglages'].forEach(t=>$('tab-'+t)?.classList.toggle('active',t==='texte'));
@@ -1545,7 +1545,7 @@ function parseScript(raw,title,author,isPDF=false,src){
   // Lignes non vides, en gardant la trace des lignes vides (séparateurs de paragraphe en TXT/DOCX)
   let items=[];let blank=false;
   for(const r of String(raw||'').split(/\r\n?|\n/)){
-    let l=r.trim();if(isPDF)l=normPDF(l);
+    let l=r.trim().replace(/ {9,}/g,'        ');if(isPDF)l=normPDF(l);
     if(!l){blank=true;continue;}
     if(PAGE_RE.test(l))continue;
     items.push({t:l,blank});blank=false;
@@ -1938,31 +1938,6 @@ function resetVoiceAssign(){
   if(!S.play){ toast('Ouvre une pièce d\'abord'); return; }
   redistributeVoices();
 }
-// Diagnostic : teste si la première réplique du rôle est dans le cache GitHub
-async function testCache(){
-  const el=$('cache-gh-status');
-  if(!el)return;
-  if(!S.play||!S.myRole){el.textContent='Ouvre une pièce et choisis ton rôle d\'abord.';el.style.color='var(--ink-4)';return;}
-  const line=S.dialogues.find(d=>isMyLine(d.role));
-  if(!line){el.textContent='Aucune réplique trouvée pour ce rôle.';return;}
-  const voice=S.voiceAssignments[S.myRole]||'';
-  if(!voice){el.textContent='Assigne une voix Azure à ton rôle.';return;}
-  el.textContent='Test en cours…';el.style.color='var(--ink-4)';
-  const cacheKey=voice+'||'+line.text;
-  const hash=await _md5(cacheKey);
-  const url=new URL(`tts_cache/${hash}.mp3`,location.href).href;
-  try{
-    const r=await fetch(url,{method:'HEAD'});
-    if(r.ok){
-      el.innerHTML=`<span style="color:var(--green)">✓ Cache OK</span><br>Voix: ${esc(voice)}<br>Hash: ${hash.slice(0,12)}…`;
-    } else {
-      el.innerHTML=`<span style="color:var(--red)">✗ 404 — Hash introuvable</span><br>Voix: ${esc(voice)}<br>Hash: ${hash.slice(0,12)}…<br>Texte: "${esc(line.text.slice(0,30))}…"`;
-    }
-  }catch(e){
-    el.innerHTML=`<span style="color:var(--red)">Erreur réseau</span>`;
-  }
-}
-
 function updateAZStatus(){
   const el=$('az-status'); if(!el) return;
   const k=getAZKey();
@@ -2204,7 +2179,7 @@ function _getAudioCtx(){
   try{ _sharedAudioCtx=new AC(); }catch(e){ _sharedAudioCtx=null; }
   return _sharedAudioCtx;
 }
-function playAudioBlob(blob, onend, playbackRate = 1){
+function playAudioBlob(blob, onend, playbackRate = 1, maxS = 0){
   const url = URL.createObjectURL(blob);
   const audio = new Audio(url);
   let done=false;
@@ -2212,6 +2187,7 @@ function playAudioBlob(blob, onend, playbackRate = 1){
   audio.onended = finish;
   audio.onerror = ()=>{ console.warn('[audio onerror]',audio.error?.code); finish(); };
   audio.playbackRate = playbackRate;
+  if(maxS>0)audio.ontimeupdate=()=>{if(audio.currentTime>=maxS*playbackRate){audio.pause();finish();}};
   try{
     const ctx = _getAudioCtx();
     if (ctx) {
@@ -2276,12 +2252,12 @@ const TTS={
     const lim = opts.limit && opts.limit > 0 ? limitText(text, opts.limit) : text;
 
     // 1. 🔥 LECTURE PRIORITAIRE DEPUIS LE CACHE ELEVENLABS
-    const cacheKeyEl = `${voiceId}||${lim}`;
+    const cacheKeyEl = `${voiceId}||${text}`;
     const cachedBlob = await audioCacheGet(cacheKeyEl);
     if (stale()) return;
 if (cachedBlob) {
     const rate = parseFloat($('tts-speed')?.value || 1);
-    this._curAudio = playAudioBlob(cachedBlob, opts.onend, rate);
+    this._curAudio = playAudioBlob(cachedBlob, opts.onend, rate, opts.limit);
     return;
 }
 
@@ -2290,10 +2266,10 @@ if (cachedBlob) {
     const azKey = getAZKey();
     if (isAzVoice && azKey) {
         try {
-            const blob = await _azFetch(lim, voiceId, opts._ctx);
+            const blob = await _azFetch(text, voiceId, opts._ctx);
             if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
-this._curAudio = playAudioBlob(blob, opts.onend, rate);
+this._curAudio = playAudioBlob(blob, opts.onend, rate, opts.limit);
 return;
         } catch (e) {
             if (stale()) return;
@@ -2305,10 +2281,10 @@ return;
     const isELVoice = _elVoices.some(v => v.voice_id === voiceId);
     if (elKey && isELVoice) {
         try {
-           const blob = await _elFetch(lim, voiceId, opts._ctx);
+           const blob = await _elFetch(text, voiceId, opts._ctx);
            if (stale()) return;
 const rate = parseFloat($('tts-speed')?.value || 1);
-this._curAudio = playAudioBlob(blob, opts.onend, rate);
+this._curAudio = playAudioBlob(blob, opts.onend, rate, opts.limit);
 return;
         } catch (e) {
             if (stale()) return;
@@ -2434,7 +2410,7 @@ const S={
   revealed:new Set(), // dIdx révélés en mode masquer
   searchMatches:[],searchIdx:0,
   _myTurnPending:false,_afterPending:false,_scrubInited:false,
-  _recoActive:false,_recoGotResult:false,_recMediaRecorder:null,_recChunks:[],_recPlayId:null,
+  _recoActive:false,_recoGotResult:false,
     _sessionStart:null,
   _playStepLock: false,
   _playStepTimeout: null,
@@ -2468,7 +2444,17 @@ function _loadPlayVoices(play){
   S.voiceAssignments=v.voices||{};S.voiceProfiles=v.profiles||{};S.roleCast=v.cast||{};
 }
 function saveSettings(){
-  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceByPlay:_syncVoiceByPlay(),blancLevel:S.blancLevel,autoChain:S.autoChain,reduceListening:S.reduceListening}));}catch{}
+  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceByPlay:_syncVoiceByPlay(),blancLevel:S.blancLevel,autoChain:S.autoChain,reduceListening:S.reduceListening,
+    speed:+$('tts-speed').value,souffleurDelay:+$('souffleur-delay').value,lineLimit:+$('line-limit').value,reciteDelay:+$('autochain-delay').value}));}catch{}
+}
+// Curseurs : la valeur vit dans le panneau latéral, Réglages l'écrit ici
+const _CURSEURS={'tts-speed':['speed','spd-val',v=>v.toFixed(1)+'×'],'souffleur-delay':['souffleurDelay','suf-val',v=>v+'s'],
+  'line-limit':['lineLimit','lim-val',v=>v?v+'s':'∞'],'autochain-delay':['reciteDelay','acd-val',v=>v.toFixed(1)+'×']};
+function setCurseur(id,val,garder=true){
+  const el=$(id),[,lbl,fmt]=_CURSEURS[id];
+  el.value=val;$(lbl).textContent=fmt(+el.value);
+  if(garder)saveSettings();
+  return fmt(+el.value);
 }
 
 function loadSettings(){
@@ -2481,6 +2467,7 @@ function loadSettings(){
     if(typeof d.autoChain==='boolean')S.autoChain=d.autoChain;
     if(typeof d.reduceListening==='boolean')S.reduceListening=d.reduceListening;
     if(d.voiceByPlay&&typeof d.voiceByPlay==='object')S.voiceByPlay=d.voiceByPlay;
+    Object.entries(_CURSEURS).forEach(([id,[cle]])=>{if(typeof d[cle]==='number')setCurseur(id,d[cle],false);});
   }catch{}
 }
 
@@ -2544,18 +2531,18 @@ async function renderLibrary(){
   }catch{/* progress non critique */}
   list.innerHTML=S.plays.map(p=>{
     const dlg=p.lines.filter(l=>l.type==='dialogue').length;
-    const d=new Date(p.importedAt).toLocaleDateString('fr',{day:'numeric',month:'short'});
+    const d=p.importedAt?new Date(p.importedAt).toLocaleDateString('fr',{day:'numeric',month:'short'}):'';
     const progress=progMap[p.id]||p.progress||0;
     return`<div class="play-card" onclick="openPlay('${p.id}')">
       <div class="card-top">
         <div style="flex:1"><div class="card-title">${esc(p.title)}</div>${p.author?`<div class="card-author">${esc(p.author)}</div>`:''}</div>
-        <button class="fav-btn" onclick="event.stopPropagation();toggleFav('${p.id}')">${p.favorite?'⭐':'☆'}</button>
+        <button class="fav-btn" onclick="event.stopPropagation();toggleFav('${p.id}')" aria-label="Favori">${p.favorite?'⭐':'☆'}</button>
         <div class="card-actions">
-          <button class="btn" style="padding:.25rem .42rem;font-size:.63rem" onclick="event.stopPropagation();_expById('${p.id}')">↗</button>
-          <button class="btn red" style="padding:.25rem .42rem;font-size:.63rem" onclick="event.stopPropagation();deletePlay('${p.id}')">✕</button>
+          <button class="btn" style="padding:.25rem .42rem;font-size:.63rem" onclick="event.stopPropagation();_expById('${p.id}')" aria-label="Exporter la pièce">↗</button>
+          <button class="btn red" style="padding:.25rem .42rem;font-size:.63rem" onclick="event.stopPropagation();deletePlay('${p.id}')" aria-label="Supprimer la pièce">✕</button>
         </div>
       </div>
-      <div class="card-meta"><span>🎭 ${p.roles.length} perso${p.roles.length!==1?'s':''}</span><span>💬 ${dlg} répl.</span><span>📅 ${d}</span></div>
+      <div class="card-meta"><span>🎭 ${p.roles.length} perso${p.roles.length!==1?'s':''}</span><span>💬 ${dlg} répl.</span>${d?`<span>📅 ${d}</span>`:''}</div>
       <div class="card-progress"><div class="card-progress-fill" style="width:${progress}%"></div></div>
     </div>`;
   }).join('');
@@ -2607,7 +2594,6 @@ $('btn-import-json').addEventListener('click',()=>{
 // ════ IMPORT ════
 const dropzone=$('dropzone'),fileInput=$('file-input');
 dropzone.addEventListener('click',()=>fileInput.click());
-dropzone.addEventListener('touchend',e=>{e.preventDefault();fileInput.click();});
 dropzone.addEventListener('dragover',e=>{e.preventDefault();dropzone.classList.add('drag')});
 dropzone.addEventListener('dragleave',()=>dropzone.classList.remove('drag'));
 dropzone.addEventListener('drop',async e=>{e.preventDefault();dropzone.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)await handleFile(f);});
@@ -2756,9 +2742,8 @@ async function openPlay(id,keep){
   S.searchMatches=[];S.searchIdx=0;S.lineIdx=0;
 
   // Afficher l'écran IMMÉDIATEMENT avec ce qu'on a — pas d'attente async
-  showScreen('play');resetHeader();
+  showScreen('play');resetHeader();aideAppui();
 // Nouvelle UX — afficher onglets et FAB
-$('tab-bar').style.display='flex';
 document.body.classList.add('has-tabs');
 closeSidebar();
 $('fab-play').classList.add('show');
@@ -2771,7 +2756,6 @@ updateFabPlay();
 if(!keptRoles.length&&(!S.myRole||S.myRole===S.play.roles[0]?.name)){
   setTimeout(showRoleLayer, 400);
 }
-const _mb1=$('mode-badge');if(_mb1)_mb1.textContent=MODES.find(m=>m.id===S.mode)?.label.toUpperCase()||'LECTURE';
   $('loop-badge').classList.remove('show');
   renderSidebar();renderContent();updateAutochainUI();
 
@@ -2801,12 +2785,9 @@ const _mb1=$('mode-badge');if(_mb1)_mb1.textContent=MODES.find(m=>m.id===S.mode)
   // Troupe : notes partagées de la session et version du texte en attente
   troupeAttachNotes();troupeCheckPending();
 
-  // Lance le préchargement silencieux des MP3 après l'ouverture
-  setTimeout(() => preloadAllAudio(), 2000);
 }
 
 // ════ SIDEBAR ════
-function toggleSidebar(){const sb=$('play-sidebar');sb.classList.toggle('open');$('sb-overlay').classList.toggle('show',sb.classList.contains('open'));}
 function closeSidebar(){$('play-sidebar').classList.remove('open');$('sb-overlay').classList.remove('show');}
 function renderSidebar(){renderScenes();renderRoles();renderModes();renderMyLineOpts();renderVoiceAssign();updateCacheStatus();}
 
@@ -2881,8 +2862,6 @@ function setMode(m){
   stopAll();
   S.revealed = new Set();
   saveSettings();
-  const _mb2 = $('mode-badge');
-  if(_mb2) _mb2.textContent = MODES.find(x => x.id === m)?.label.toUpperCase() || m;
   renderModes();
   renderContent();
   $('sb-blanc').style.display = m === 'blanc' ? 'block' : 'none';
@@ -3036,7 +3015,7 @@ async function savePos(){
   clearTimeout(_saveProgT);
   _saveProgT=setTimeout(async()=>{
     if(!S.play||!S.dialogues.length)return;
-    const progress=Math.round(S.lineIdx/S.dialogues.length*100);
+    const progress=Math.round(S.lineIdx/Math.max(1,S.dialogues.length-1)*100);
     S.play.progress=progress;
     await DB.put('progress',{id:S.play.id,progress});
     // Sync Firebase en arrière-plan (silencieux)
@@ -3089,9 +3068,10 @@ function renderScript(){
   if(!S.play)return;
   const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
   const cutsVisible=showCuts(),nums=showNums();
+  const recs=new Set(Object.keys(localStorage).filter(k=>k.startsWith('rec_')));
   let html='';
   // Appui long (ou clic droit) sur un titre de scène ou une didascalie : menu de correction
-  const lp=li=>`data-li="${li}" ontouchstart="this._lpt=Date.now()" ontouchend="if(Date.now()-this._lpt>600){event.preventDefault();edLineSheet(${li});}" oncontextmenu="event.preventDefault();edLineSheet(${li})"`;
+  const lp=li=>`data-li="${li}" oncontextmenu="event.preventDefault();edLineSheet(${li})"`;
   S.play.lines.forEach((line,li)=>{
     if(line.type==='scene'){html+=`<div class="scene-hd" ${lp(li)}>${esc(line.text)}</div>`;return;}
     if(line.type==='direction'){html+=`<div class="s-dir" ${lp(li)}>${esc(line.text)}</div>`;return;}
@@ -3117,11 +3097,8 @@ function renderScript(){
     const noteBorder=note&&note.color?`border-left-color:${note.color}!important`:'' ;
     const cls=['s-line',cur?'current':'',isMe?'is-me':'',bm?'bookmarked':'',note?'has-note':'',line.cut?'is-cut':''].filter(Boolean).join(' ');
     html+=`<div class="${cls}" id="sl-${di}" data-di="${di}" onclick="jumpLine(${di})"
-        ontouchstart="this._lpt=Date.now()"
-   ontouchend="if(Date.now()-this._lpt>700&&${di}===S.lineIdx){event.preventDefault();showLineMenu(${di});}"
-         ontouchend="if(Date.now()-this._lpt>900){event.preventDefault();showLineMenu(${di});}"
-          oncontextmenu="event.preventDefault();showLineMenu(${di})" ${note?`style="${noteBorder}"`:''}>
-      <div class="s-role" style="color:${color}">${nums?`<span class="s-num">${di+1}</span>`:''}${esc(line.role)}${line.cut?'<span class="cut-badge">✂ coupé</span>':''}</div>
+        oncontextmenu="event.preventDefault();showLineMenu(${di})" ${note?`style="${noteBorder}"`:''}>
+      <div class="s-role" style="color:${color}">${nums?`<span class="s-num">${di+1}</span>`:''}${esc(line.role)}${line.cut?'<span class="cut-badge">✂ coupé</span>':''}${recs.has(_recKey(di))?`<button class="rec-badge" onclick="event.stopPropagation();playRecording(${di})" aria-label="Écouter mon enregistrement">🎙</button>`:''}</div>
       ${noteDot}${textHtml}${renderSharedNotes(di)}</div>`;
   });
   $('script-view').innerHTML=html;
@@ -3284,6 +3261,7 @@ if(fab) { fab.classList.add('playing'); fab.textContent = '⏸'; }
 }
 
 function stopAll(){
+  garderEcran(false);
   if(S._playStepTimeout) clearTimeout(S._playStepTimeout);
   S._playStepLock = false;
   S.isPlaying = false;
@@ -3389,11 +3367,13 @@ function _pauseMyTurn(afterPending,msg){
   if(S.mode==='souffleur')startSouffleur();
   const _pmCur=S.dialogues[S.lineIdx];
   const _micActive = MIC_MODES_OK.includes(S.mode) && _pmCur && isMyLine(_pmCur.role) && micEnabled();
-  if(_micActive){
+  // Micro « manuel » : il attend un appui sur 🎤, il ne doit pas bloquer l'enchaînement automatique
+  const enchaine=S.autoChain && !(_micActive && micMode()==='auto');
+  if(_micActive && !enchaine){
     _startMicTimer();
     updateFabPlay();
   }
-  if(S.autoChain && !_micActive){
+  if(enchaine){
     startAutoChainCountdown(()=>{
       if(!S._myTurnPending)return;
       if(S._afterPending){
@@ -3410,9 +3390,23 @@ function _pauseMyTurn(afterPending,msg){
 }
 
 // Prochaine étape de lecture : une seule à la fois (stopAll annule celle qui attend)
+// L'écran reste allumé pendant l'italienne (sinon le téléphone se verrouille et la voix s'arrête)
+let _veille=null,_veilleVoulue=false;
+async function garderEcran(on){
+  _veilleVoulue=on;
+  if(!on){_veille?.release().catch(()=>{});_veille=null;return;}
+  if(_veille||!navigator.wakeLock||document.visibilityState!=='visible')return;
+  try{
+    const v=await navigator.wakeLock.request('screen');
+    if(!_veilleVoulue||_veille){v.release().catch(()=>{});return;}
+    _veille=v;v.addEventListener('release',()=>{if(_veille===v)_veille=null;});
+  }catch{/* batterie faible ou navigateur ancien : sans conséquence */}
+}
+document.addEventListener('visibilitychange',()=>{if(_veilleVoulue)garderEcran(true);});
 function _planStep(ms){clearTimeout(S._playStepTimeout);S._playStepTimeout=setTimeout(playStep,ms);}
 function playStep(){
   if(!S.isPlaying) return;
+  garderEcran(true);
   const cur = S.dialogues[S.lineIdx];
   if(!cur){
     if(S.loopActive){ S.lineIdx = 0; _nav(); _planStep(400); return; }
@@ -3535,10 +3529,6 @@ function hearLine(di){
 
 // ════ MASQUER / SOUFFLEUR ════
 function revealCurrent(){toggleReveal(S.lineIdx);}
-function revealLine(di){
-  S.revealed.add(di);
-  const el=$('st-'+di);if(el)el.classList.add('revealed');
-}
 function toggleRevealWord(span){
   const original = span.dataset.word;
   if(!original) return;
@@ -3580,8 +3570,6 @@ function resetSouffleur(){clearSouffleur();if(S._myTurnPending&&S.mode==='souffl
 // ════ MODE BOUCLE ════
 function toggleLoop(){
   S.loopActive=!S.loopActive;
-  const loopBtn = document.getElementById('bb-loop');
-  if (loopBtn) loopBtn.classList.toggle('active', S.loopActive);
   const badge = document.getElementById('loop-badge');
   if (badge) badge.classList.toggle('show', S.loopActive);
   toast(S.loopActive?'🔁 Boucle activée':'Boucle désactivée');
@@ -3673,10 +3661,8 @@ function openNote(di){
   const hint=$('note-share-hint');
   if(hint)hint.textContent=st.ok?'La note sera visible par toute la troupe, signée de ton rôle.':st.why;
   // Bouton écoute si enregistrement disponible
-  const recKey=`rec_${S.play?.id}_${di}`;
-  const hasRec=!!localStorage.getItem(recKey);
   const listenBtn=$('notes-listen-btn');
-  if(listenBtn){listenBtn.style.display=hasRec?'inline-flex':'none';}
+  if(listenBtn){listenBtn.style.display=hasRec(di)?'inline-flex':'none';}
   $('notes-modal').classList.add('show');
   setTimeout(()=>$('note-text')?.focus(),80);
 }
@@ -3737,52 +3723,111 @@ async function toggleWordHL(di, wi){
   await DB.put('highlights',{id:S.play.id,data});
   document.querySelectorAll(`[data-di="${di}"][data-wi="${wi}"]`).forEach(s=>s.classList.toggle('hl-word',S.highlights[di].has(wi)));
 }
+function hlSheet(di){
+  const d=S.dialogues[di];if(!d)return;
+  let wi=0;
+  const mots=d.text.split(/(\s+)/).map(t=>/^\s*$/.test(t)&&t!==''?' ':`<span class="ed-word${S.highlights[di]?.has(wi)?' hl-word':''}" data-w="${wi++}">${esc(t)}</span>`).join('');
+  const ov=_edOpen('Surligner des mots',d.role,`<div class="ed-hint">Touche un mot pour le surligner ou retirer son surlignage.</div>
+    <div class="ed-words" id="hl-words">${mots}</div>${_edBtn('ok','✓','Terminé',{cls:'primary'})}`,{ok:()=>{_edClose();renderScript();}});
+  ov.querySelector('#hl-words').addEventListener('click',e=>{
+    const m=e.target.closest('.ed-word');if(!m)return;
+    toggleWordHL(di,+m.dataset.w);m.classList.toggle('hl-word');
+  });
+}
 async function loadHighlights(playId){
   const saved = await DB.get('highlights',playId);
   S.highlights = {};
   if(saved?.data) Object.entries(saved.data).forEach(([k,v])=>{S.highlights[parseInt(k)]=new Set(v);});
 }
-async function preloadAllAudio() {
-  return; // désactivé — cache chargé à la demande
-  if (!S.play || !S.dialogues.length) return;
-  console.log('Préchargement des voix en arrière-plan...');
-  let total = S.dialogues.length;
-  let done = 0;
-  for (const d of S.dialogues) {
-    const voiceId = S.voiceAssignments[d.role];
-    if (!voiceId) continue;
-    const cacheKey = `${voiceId}||${d.text}`;
-    // Cette ligne va chercher le MP3 (GitHub → IndexedDB) et le mettre en cache
-    await audioCacheGet(cacheKey);
-    done++;
-    if (done % 50 === 0) console.log(`Préchargement : ${done}/${total}`);
-  }
-  console.log('✓ Toutes les voix sont prêtes');
-}
-
 // ════ ENREGISTREMENT VOIX ════
-async function toggleRecording(){
-  if(S._recMediaRecorder?.state==='recording'){stopRecording();return;}
+// Menu d'une réplique (appui long) → « Enregistrer ma voix ». Le son reste sur cet appareil, sous la clé
+// rec_{pièce}_{réplique}. La réplique est fixée à l'ouverture de la fenêtre.
+const REC_MAX_S=180;           // au-delà, arrêt automatique
+const REC_RESERVE=300000;      // caractères à laisser libres pour les notes, la pièce et les réglages
+let _rec=null,_recPlayer=null;
+const _recKey=di=>`rec_${S.play?.id}_${di}`;
+const hasRec=di=>localStorage.getItem(_recKey(di))!==null;
+function _recStopPlayer(){if(_recPlayer){_recPlayer.pause();_recPlayer=null;}}
+function _recPlaySrc(src){
+  _recStopPlayer();_recPlayer=new Audio(src);
+  _recPlayer.play().catch(()=>toast('Impossible de lire cet enregistrement'));
+}
+// Écrit le son, sauf s'il ne reste plus assez de place pour le reste de l'app : false dans ce cas
+function _recStore(key,data){
+  const avant=localStorage.getItem(key);
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    S._recChunks=[];S._recPlayId=S.play?.id;S._recStream=stream;
-    S._recMediaRecorder=new MediaRecorder(stream);
-    S._recMediaRecorder.ondataavailable=e=>S._recChunks.push(e.data);
-    S._recMediaRecorder.onstop=saveRecording;
-    S._recMediaRecorder.start();
-        const recBtn = $('bb-rec');
-    if(recBtn) recBtn.classList.add('active');
-    $('rec-indicator').classList.add('show');
-    toast('\u23fa Enregistrement en cours\u2026');
-  }catch(e){toast('Micro non accessible: '+e.message);}
+    localStorage.setItem(key,data);
+    localStorage.setItem('it.reserve','x'.repeat(REC_RESERVE));localStorage.removeItem('it.reserve');
+    return true;
+  }catch{
+    localStorage.removeItem(key);
+    if(avant!==null)try{localStorage.setItem(key,avant);}catch{}
+    return false;
+  }
 }
-function stopRecording(){
-  S._recMediaRecorder?.stop();
-  S._recStream?.getTracks().forEach(t=>t.stop());S._recStream=null;
-  $('bb-rec')?.classList.remove('active');$('rec-indicator')?.classList.remove('show');
+function recSheet(di){
+  const d=S.dialogues[di];if(!d)return;
+  stopAll();_recCancel();
+  const deja=hasRec(di);
+  let body='';
+  if(deja)body+=_edBtn('play','▶','Écouter mon enregistrement',{id:'rec-play'});
+  body+=_edBtn('start','⏺',deja?'Recommencer':'Commencer à enregistrer',{cls:'primary',id:'rec-start'});
+  if(deja)body+=_edBtn('del','🗑','Supprimer cet enregistrement',{cls:'danger',id:'rec-del'});
+  body+=`<div class="ed-hint">Le son reste sur ce téléphone. Il n'est pas envoyé à la troupe.</div>`+_edBtn('close','','Fermer',{cls:'ghost'});
+  _edOpen('Enregistrer ma voix',`${d.role} : « ${d.text} »`,body,{
+    play:()=>playRecording(di),start:()=>recStart(di),
+    del:async()=>{if(await deleteEnreg(_recKey(di))){renderScript();recSheet(di);}},
+    close:()=>{_recStopPlayer();_edClose();},
+  });
 }
-// saveRecording remplacée par la version Firebase ci-dessous
-function playRecording(di){const key=`rec_${S.play?.id}_${di}`;const data=localStorage.getItem(key);if(!data){playEnreg(key);return;}new Audio(data).play().catch(()=>toast('Impossible de lire'));}
+async function recStart(di){
+  if(_rec)return;
+  _recStopPlayer();
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){toast("Ce navigateur ne permet pas d'enregistrer",3800);return;}
+  const rec=_rec={di,key:_recKey(di),chunks:[],annule:false};
+  try{rec.stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(e){
+    if(_rec===rec)_rec=null;
+    toast(e.name==='NotAllowedError'?"Micro refusé : autorise-le dans les réglages du navigateur":'Micro indisponible',4200);return;
+  }
+  // Fenêtre fermée pendant la demande d'autorisation
+  if(_rec!==rec||!$('ed-sheet')){rec.stream.getTracks().forEach(t=>t.stop());if(_rec===rec)_rec=null;return;}
+  rec.mr=new MediaRecorder(rec.stream,{audioBitsPerSecond:32000});
+  rec.mr.ondataavailable=e=>{if(e.data.size)rec.chunks.push(e.data);};
+  rec.mr.onstop=()=>_recSave(rec);
+  const d=S.dialogues[di];
+  _edOpen('Enregistrement en cours',`${d.role} : « ${d.text} »`,
+    `<div class="rec-live"><span class="rec-dot"></span><span id="rec-time">0:00</span></div>
+    ${_edBtn('stop','⏹','Terminer',{cls:'primary',id:'rec-stop'})}${_edBtn('cancel','','Annuler',{cls:'ghost',id:'rec-cancel'})}`,
+    {stop:recStop,cancel:()=>{_recCancel();recSheet(di);}});
+  rec.t0=Date.now();rec.mr.start();
+  rec.tick=setInterval(()=>{
+    const el=$('rec-time');
+    if(!el){_recCancel();return;} // fenêtre fermée : rien n'est gardé
+    const sec=Math.floor((Date.now()-rec.t0)/1000);
+    el.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    if(sec>=REC_MAX_S)recStop();
+  },250);
+}
+function recStop(){if(_rec?.mr&&_rec.mr.state!=='inactive')_rec.mr.stop();}
+function _recCancel(){
+  if(!_rec)return;
+  const rec=_rec;_rec=null;rec.annule=true;clearInterval(rec.tick);
+  if(rec.mr&&rec.mr.state!=='inactive')rec.mr.stop();
+  rec.stream?.getTracks().forEach(t=>t.stop());
+}
+async function _recSave(rec){
+  clearInterval(rec.tick);rec.stream.getTracks().forEach(t=>t.stop());
+  if(rec.annule)return;
+  _rec=null;
+  const blob=new Blob(rec.chunks,{type:rec.mr.mimeType||'audio/webm'}); // iPhone : audio/mp4
+  if(!blob.size){toast("Rien n'a été enregistré");recSheet(rec.di);return;}
+  const data=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>ok(null);f.readAsDataURL(blob);});
+  const ok=!!data&&_recStore(rec.key,data);
+  if(S.play&&rec.key===_recKey(rec.di)){renderScript();recSheet(rec.di);}
+  toast(ok?'✓ Enregistrement gardé sur ce téléphone':'⚠ Plus assez de place : supprime des enregistrements dans Réglages, puis recommence',ok?2600:6000);
+}
+function playRecording(di){playEnreg(_recKey(di));}
 
 // ════ HISTORIQUE SESSIONS ════
 async function logSession(type,score){
@@ -3952,10 +3997,10 @@ const SWIPE_KEY='it.swipeNav';
 function swipeNavEnabled(){return localStorage.getItem(SWIPE_KEY)!=='0';}
 function setSwipeNav(on){localStorage.setItem(SWIPE_KEY,on?'1':'0');}
 // Zones où un geste ne doit rien déclencher (boutons, champs, menus/overlays ouverts)
-const _GESTURE_IGNORE='button,input,textarea,select,a,label,[contenteditable],.sw,#scrubber,.scene-dropdown,.mic-overlay,.reco-overlay,.sb-overlay,.play-sidebar';
+const _GESTURE_IGNORE='button,input,textarea,select,a,label,[contenteditable],.sw,#scrubber,.scene-dropdown,.mic-overlay,.sb-overlay,.play-sidebar';
 function _gestureBlocked(target){
   if(target&&target.closest&&target.closest(_GESTURE_IGNORE))return true;
-  return !!document.querySelector('.mic-overlay.show,.reco-overlay.show,.sb-overlay.show,#scene-dropdown');
+  return !!document.querySelector('.mic-overlay.show,.sb-overlay.show,#scene-dropdown');
 }
 // Relancer la lecture enchaînée à partir d'une réplique donnée
 function playFromLine(di){
@@ -3973,10 +4018,11 @@ function goToMyNextCue(){
   if(!S.dialogues.length)return;
   if(!S.myRoles||!S.myRoles.length){toast('Choisis d\'abord ton rôle');return;}
   let target=-1;
-  for(let j=S.lineIdx+1;j<S.dialogues.length;j++){
-    if(!isMyLine(S.dialogues[j].role))continue;
-    if(isMyLine(S.dialogues[j-1].role))continue; // milieu d'un bloc de mes répliques
-    if(j-1>S.lineIdx){target=j-1;break;}         // déjà sur la réplique d'appel → bloc suivant
+  const vives=S.dialogues.map((d,i)=>i).filter(i=>!S.dialogues[i].cut);
+  for(let k=1;k<vives.length;k++){
+    const appel=vives[k-1];
+    if(!isMyLine(S.dialogues[vives[k]].role)||isMyLine(S.dialogues[appel].role))continue; // milieu d'un bloc de mes répliques
+    if(appel>S.lineIdx){target=appel;break;}     // déjà sur la réplique d'appel → bloc suivant
   }
   if(target<0){toast('Plus aucune réplique à toi après');return;}
   if(S.isPlaying){playFromLine(target);return;}
@@ -4014,6 +4060,29 @@ pm.addEventListener('touchend',e=>{
   lastTap=now;lastTapDi=di;lastTapX=tx;lastTapY=ty;
 });
 
+// Appui long sur une ligne : même menu que le clic droit. Android envoie « contextmenu », pas l'iPhone.
+let _lpT=null,_lpFait=false,_lpX=0,_lpY=0;
+$('script-view').addEventListener('touchstart',e=>{
+  clearTimeout(_lpT);_lpFait=false;
+  const el=e.target.closest('.s-line,.scene-hd,.s-dir');
+  if(!el||e.touches.length>1||e.target.closest('button'))return;
+  _lpX=e.touches[0].clientX;_lpY=e.touches[0].clientY;
+  _lpT=setTimeout(()=>{
+    _lpFait=true;
+    if($('line-menu')||$('ed-sheet'))return;
+    navigator.vibrate?.(12);
+    if(el.dataset.di!==undefined)showLineMenu(+el.dataset.di);else edLineSheet(+el.dataset.li);
+  },550);
+},{passive:true});
+$('script-view').addEventListener('touchmove',e=>{
+  if(Math.abs(e.touches[0].clientX-_lpX)>10||Math.abs(e.touches[0].clientY-_lpY)>10)clearTimeout(_lpT);
+},{passive:true});
+['touchend','touchcancel'].forEach(t=>$('script-view').addEventListener(t,e=>{
+  clearTimeout(_lpT);
+  if(_lpFait&&e.cancelable)e.preventDefault(); // pas de clic à travers le menu
+  _lpFait=false;
+}));
+
 // ════ KEYBOARD ════
 document.addEventListener('keydown',e=>{
   if(!$('screen-play').classList.contains('active'))return;
@@ -4031,13 +4100,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // ════ TTS SLIDERS ════
-$('tts-speed').addEventListener('input',e=>$('spd-val').textContent=parseFloat(e.target.value).toFixed(1)+'×');
-$('souffleur-delay').addEventListener('input',e=>$('suf-val').textContent=e.target.value+'s');
-$('line-limit').addEventListener('input',e=>$('lim-val').textContent=e.target.value==='0'?'∞':e.target.value+'s');
-document.addEventListener('DOMContentLoaded',()=>{
-  const acd=$('autochain-delay');
-  if(acd)acd.addEventListener('input',e=>$('acd-val').textContent=parseFloat(e.target.value).toFixed(1)+'×');
-});
+Object.keys(_CURSEURS).forEach(id=>$(id).addEventListener('input',e=>setCurseur(id,e.target.value)));
 
 // ════ ÉDITEUR ════
 function serializePlay(play){return play.lines.map(l=>{if(l.type==='scene')return'##'+l.text+'##';if(l.type==='direction')return'#'+l.text+'#';return l.role+' : '+l.text;}).join('\n');}
@@ -4197,18 +4260,18 @@ const JEU = {
 };
 
 function jeuNorm(c){
-  return c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace('œ','o').replace('æ','a');
 }
 
 function jeuNormWord(s){
-  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/[^a-z]/g,'');
 }
 
 function jeuTokenize(text){
   const tokens=[];
-  const parts=text.match(/[^\wÀ-ÿ'']+|[\wÀ-ÿ'']+(?:['\-][\wÀ-ÿ'']+)*/gu)||[];
+  const parts=text.match(/[^\wÀ-ÿœŒ'’]+|[\wÀ-ÿœŒ'’]+(?:['\-][\wÀ-ÿœŒ'’]+)*/gu)||[];
   parts.forEach(p=>{
-    if(/^[^\wÀ-ÿ'']+$/.test(p)) tokens.push({type:'punct',text:p});
+    if(/^[^\wÀ-ÿœŒ'’]+$/.test(p)) tokens.push({type:'punct',text:p});
     else tokens.push({type:'word',text:p,first:jeuNorm(p[0]),state:'todo'});
   });
   return tokens;
@@ -4256,7 +4319,7 @@ function openLettres(){
   jeuStart();
 }
 
-function startLettres(){ jeuStart(); }
+
 
 function jeuStart(){
   const myLines=S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
@@ -4656,16 +4719,6 @@ function jeuEnd(){
 function jeuRestart(){ jeuStart(); }
 function jeuQuit(){ clearTimeout(JEU._t);JEU._t=null; JEU.active=false; jeuStopMic(); showScreen(S.play?'play':'library'); }
 
-// ════ ANCIEN CODE LETTRES (remplacé) ════
-// Les fonctions ci-dessous sont des stubs pour compatibilité
-function renderLettres(){}
-function revealLettresWord(){}
-function revealAllLettres(){}
-function setLettresLevel(){}
-function nextLettres(){}
-function ltHear(){}
-function renderLettresEnd(){}
-
 function openQuiz(){
   if(!S.play||!S.myRole){toast('Choisis un rôle d\'abord');return;}
   stopAll();
@@ -4870,9 +4923,18 @@ function initKidMode(){
 }
 
 // ════ OUTIL 3 : MINUTEUR DE SCÈNE ════
-let _timerInt=null, _timerSec=0, _timerRunning=false, _timerLongT=null;
+let _timerInt=null, _timerSec=0, _timerRunning=false, _timerLongT=null, _timerLongFait=false;
 
+const showTimer=()=>localStorage.getItem('it.show_timer')==='1';
+function applyShowTimer(){const el=$('timer-display');if(el)el.style.display=showTimer()?'':'none';}
+function setShowTimer(on){
+  localStorage.setItem('it.show_timer',on?'1':'0');
+  if(!on&&_timerRunning)toggleTimer();
+  applyShowTimer();
+}
 function toggleTimer(){
+  if(_timerLongFait){_timerLongFait=false;return;} // le clic qui suit l'appui long ne relance pas
+
   if(_timerRunning){
     clearInterval(_timerInt);_timerRunning=false;
     $('timer-display').classList.remove('running');
@@ -4901,9 +4963,10 @@ function updateTimerDisplay(){
 document.addEventListener('DOMContentLoaded',()=>{
   const td=$('timer-display');
   if(!td)return;
-  td.addEventListener('touchstart',()=>{_timerLongT=setTimeout(resetTimer,700);},{passive:true});
+  applyShowTimer();
+  td.addEventListener('touchstart',()=>{_timerLongT=setTimeout(()=>{_timerLongFait=true;resetTimer();},700);},{passive:true});
   td.addEventListener('touchend',()=>clearTimeout(_timerLongT),{passive:true});
-  td.addEventListener('mousedown',()=>{_timerLongT=setTimeout(resetTimer,700);});
+  td.addEventListener('mousedown',()=>{_timerLongT=setTimeout(()=>{_timerLongFait=true;resetTimer();},700);});
   td.addEventListener('mouseup',()=>clearTimeout(_timerLongT));
 });
 
@@ -4978,11 +5041,12 @@ function openEnregistrements(){
   showScreen('enreg');
   renderEnregistrements();
 }
-function clearAllRecordings(){
+async function clearAllRecordings(){
   if(!confirm('Supprimer TOUS les enregistrements ?'))return;
   const keys=[];
   for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k?.startsWith('rec_'))keys.push(k);}
   keys.forEach(k=>localStorage.removeItem(k));
+  Object.keys(await fbListRecordings()).forEach(k=>fbDeleteRecording(k)); // anciennes copies dans le cloud
   renderEnregistrements();
   toast('Tous les enregistrements supprimés');
 }
@@ -4991,9 +5055,10 @@ function clearAllRecordings(){
 // ════ OUTIL 9 : GUIDE DE BIENVENUE ════
 const WELCOME_STEPS=[
   {icon:'📂',title:'Importe ton script',body:'Appuie sur <strong>＋ Importer</strong> et choisis un fichier PDF, DOCX ou TXT — ou colle directement le texte. L\'app détecte automatiquement les personnages et les scènes.'},
-  {icon:'🎭',title:'Choisis ton rôle',body:'Ouvre le menu <strong>☰</strong> et tap sur ton personnage dans <em>Mon rôle</em>. Tes répliques apparaissent surlignées. Tu peux aussi activer plusieurs rôles avec un appui long.'},
-  {icon:'▶',title:'Lance l\'italienne',body:'Appuie sur <strong>▶</strong> — l\'app lit les répliques des partenaires. Sur <strong>Mon texte (TTS)</strong>, choisis <em>Silence</em> pour jouer seul, ou <em>Avant</em> pour entendre ta réplique avant de la dire.<br>Active <strong>Auto-enchaîner</strong> pour une flow continue.'},
-  {icon:'🛠️',title:'Tous les outils',body:'<strong>🎮 Quiz</strong> pour mémoriser · <strong>🧵 Fil rouge</strong> pour tes répliques seules · <strong>🌙 Mode sombre</strong> pour les coulisses · <strong>👶 Mode enfant</strong> pour agrandir l\'interface · <strong>00:00</strong> pour le minuteur de scène.'},
+  {icon:'🎭',title:'Choisis ton rôle',body:'À l\'ouverture de la pièce, touche ton personnage. Tes répliques apparaissent surlignées. Pour en changer : <strong>⚙️ Réglages</strong>, puis <em>Rôle actuel</em>.'},
+  {icon:'▶',title:'Lance l\'italienne',body:'Appuie sur <strong>▶</strong> : l\'app lit les autres rôles et s\'arrête quand c\'est à toi. Dans <strong>⚙️ Réglages</strong>, choisis d\'entendre ta réplique avant ou après l\'avoir dite, ou d\'enchaîner automatiquement.'},
+  {icon:'👆',title:'L\'appui long',body:'Appuie <strong>longuement</strong> sur une réplique pour poser une note, un marque-page, surligner, enregistrer ta voix, réciter au micro ou corriger le texte.'},
+  {icon:'🛠️',title:'Tous les outils',body:'Dans <strong>⚙️ Réglages</strong> : 🎮 Quiz et 🔡 Lettres pour mémoriser, 🧵 Fil rouge pour tes répliques seules, 🔗 Partager avec la troupe, mode sombre et minuteur.'},
 ];
 let _welcomeStep=0;
 function showWelcome(){
@@ -5141,14 +5206,6 @@ async function fbUploadPlay(play,manuel){
   }catch(e){ console.warn('fbUploadPlay:',e.message); if(manuel)toast('Envoi impossible : '+e.message,4000); }
 }
 
-// Télécharger une pièce depuis Firebase (via code session)
-async function fbDownloadPlay(playId){
-  if(!FB)throw new Error('Firebase non connecté');
-  const snap = await FB.ref(fbPath('plays',playId)).once('value');
-  if(!snap.exists()) throw new Error('Pièce introuvable');
-  return snap.val();
-}
-
 // Pièce d'une session : copie stockée dans la session, sinon dossier du créateur
 async function fbDownloadSessionPlay(sessionData){
   if(sessionData?.play?.lines)return {...sessionData.play};
@@ -5156,16 +5213,6 @@ async function fbDownloadSessionPlay(sessionData){
   const snap=await FB.ref(['users',sessionData.createdBy,'plays',sessionData.playId].join('/')).once('value');
   if(!snap.exists())throw new Error('Pièce introuvable — demande au créateur de recréer le code');
   return snap.val();
-}
-
-// Liste des pièces disponibles dans Firebase pour cet utilisateur
-async function fbListPlays(){
-  if(!FB)return [];
-  try{
-    const snap=await FB.ref(fbPath('plays')).once('value');
-    if(!snap.exists())return [];
-    return Object.values(snap.val()||{});
-  }catch(e){ return []; }
 }
 
 // ════ SYNC PROGRESSION ════
@@ -5177,21 +5224,6 @@ async function fbSaveProgress(playId, lineIdx){
 }
 
 // ════ SYNC ENREGISTREMENTS AUDIO ════
-async function fbUploadRecording(blob, key){
-  if(!FB_ST)return null;
-  try{
-    // Nom de fichier unique : un enregistrement rattaché à une autre réplique (nouvelle version
-    // du texte) garde son fichier d'origine, qu'un nouvel enregistrement ne doit pas écraser
-    const path = `recordings/${FB_UID}/${key}-${Date.now().toString(36)}.webm`;
-    const ref = FB_ST.ref(path);
-    await ref.put(blob, {contentType:'audio/webm'});
-    const url = await ref.getDownloadURL();
-    // Stocker la référence dans DB
-    await FB.ref(fbPath('recordings',key)).set({url, uploadedAt:Date.now(), key, path});
-    return url;
-  }catch(e){ console.warn('fbUploadRecording:',e.message); return null; }
-}
-
 async function fbGetRecordingURL(key){
   if(!FB)return null;
   try{
@@ -5282,54 +5314,6 @@ async function fbJoinSession(code){
 
 // ════ FONCTIONS MISES À JOUR ════
 
-  // fbUploadRecordingShared — chemin partagé (toute la troupe)
-async function fbUploadRecordingShared(blob, key){
-  if(!FB_ST)return null;
-  try{
-    // Nom de fichier unique (voir fbUploadRecording)
-    const path = `shared_recordings/${key}-${Date.now().toString(36)}.webm`;
-    const ref = FB_ST.ref(path);
-    await ref.put(blob, {contentType:'audio/webm'});
-    const url = await ref.getDownloadURL();
-    await FB.ref(`shared_recordings/${key}`).set({url, uploadedAt:Date.now(), uploadedBy:FB_UID, path});
-    return url;
-  }catch(e){ console.warn('fbUploadRecordingShared:', e.message); return null; }
-}
-
-// saveRecording — upload Firebase partagé en plus du localStorage
-async function saveRecording(){
-  if(!S._recChunks.length)return;
-  const blob=new Blob(S._recChunks,{type:'audio/webm'});
-  const di=S.lineIdx;
-  const key=`rec_${S._recPlayId}_${di}`;
-  const reader=new FileReader();
-  reader.onload=async()=>{
-    try{ localStorage.setItem(key,reader.result); }catch{}
-    if(FB_ST){
-      fbUploadRecordingShared(blob,key).then(url=>{
-        if(url) toast('✓ Enregistré localement + cloud ☁ (partagé)');
-        else toast('✓ Enregistré localement');
-      });
-    } else {
-      toast('✓ Enregistrement sauvegardé');
-    }
-    if(!S.notes[di]){
-      S.notes[di]={text:'🎙 Enregistrement',color:'#87CEEB'};
-      await DB.put('notes',{id:S.play.id,data:S.notes});
-      renderScript();
-    }
-  };
-  reader.onerror=()=>{
-    if(FB_ST){
-      fbUploadRecordingShared(blob,key).then(url=>{
-        if(url) toast('☁ Enregistrement sauvegardé dans le cloud (partagé)');
-        else{ const u=URL.createObjectURL(blob);Object.assign(document.createElement('a'),{href:u,download:`replique_${di}.webm`}).click();URL.revokeObjectURL(u); }
-      });
-    }
-  };
-  reader.readAsDataURL(blob);
-}
-
 // renderEnregistrements — affiche local + Firebase
 async function renderEnregistrements(){
   const list=$('enreg-list');
@@ -5346,10 +5330,10 @@ async function renderEnregistrements(){
   const fbKeys = Object.keys(fbRecs);
 
   // Fusionner (local prioritaire)
-  const allKeys = [...new Set([...localKeys,...fbKeys])].sort();
+  const allKeys = [...new Set([...localKeys,...fbKeys])].sort((a,b)=>a.localeCompare(b,"fr",{numeric:true}));
 
   if(!allKeys.length){
-    list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2.5rem;margin-bottom:.6rem">🎙️</div>Aucun enregistrement<br><span style="font-size:.82rem">Enregistre tes répliques avec le bouton ⏺️</span></div>';
+    list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2.5rem;margin-bottom:.6rem">🎙️</div>Aucun enregistrement<br><span style="font-size:.82rem">Dans le texte, appuie longuement sur une réplique, puis « Enregistrer ma voix »</span></div>';
     return;
   }
   list.innerHTML=allKeys.map(k=>{
@@ -5379,20 +5363,22 @@ async function renderEnregistrements(){
 // playEnreg — local d'abord, Firebase si absent
 async function playEnreg(key){
   const local=localStorage.getItem(key);
-  if(local){ new Audio(local).play().catch(()=>toast('Impossible de lire')); return; }
+  if(local){ _recPlaySrc(local); return; }
   // Essayer Firebase
   const url=await fbGetRecordingURL(key);
-  if(url){ new Audio(url).play().catch(()=>toast('Impossible de lire')); }
+  if(url){ _recPlaySrc(url); }
   else toast('Enregistrement introuvable');
 }
 
 // deleteEnreg — supprime local + Firebase
 async function deleteEnreg(key){
-  if(!confirm('Supprimer cet enregistrement ?'))return;
+  if(!confirm('Supprimer cet enregistrement ?'))return false;
+  _recStopPlayer();
   localStorage.removeItem(key);
-  await fbDeleteRecording(key);
-  renderEnregistrements();
+  fbDeleteRecording(key); // sans attendre le réseau
+  if($('screen-enreg').classList.contains('active'))renderEnregistrements();
   toast('Enregistrement supprimé');
+  return true;
 }
 
 // generateSessionCode — crée aussi la session Firebase
@@ -5974,12 +5960,10 @@ function switchTab(tab){
   // Afficher le bon écran
   if(tab==='biblio'){
     showScreen('library');
-    $('tab-bar').style.display='flex';
     $('fab-play').classList.remove('show');
   } else if(tab==='texte'){
     if(S.play){
       showScreen('play');
-      $('tab-bar').style.display='flex';
       $('fab-play').classList.add('show');
       updateFabPlay();
     } else {
@@ -5989,7 +5973,6 @@ function switchTab(tab){
   } else if(tab==='marques'){
     if(S.play){
       showScreen('marques');
-      $('tab-bar').style.display='flex';
       $('fab-play').classList.remove('show');
       renderMarques('bm');
       if($('marques-title')) $('marques-title').textContent = S.play.title;
@@ -6000,7 +5983,6 @@ function switchTab(tab){
   } else if(tab==='reglages'){
     if(S.play){
       showScreen('reglages');
-      $('tab-bar').style.display='flex';
       $('fab-play').classList.remove('show');
       renderSettingsTab('session');
     } else {
@@ -6089,8 +6071,9 @@ function onFabPointerUp(e){
 function _micStartPTT(cur){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ toast('🎤 Non supporté'); return; }
+  clearAutoChainCountdown();
   MIC.active=true; MIC.got=false; MIC.restarts=0;
-  MIC._pttCur=cur;
+  MIC._pttCur=cur;$('mic-fini').style.display='none'; // relâcher le bouton suffit
   MIC._pttAlts=[];
   $('mic-result').classList.remove('show');
   const p=$('mic-prompt'); if(p)p.textContent='🎤 Parle…';
@@ -6343,7 +6326,7 @@ function renderMarques(tab){
 
   if(tab==='bm'){
     if(!S.bookmarks.size){
-      list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2rem;margin-bottom:.5rem">🔖</div>Aucun marque-page<br><span style="font-size:.82rem">Appuie sur 🔖 pendant la lecture</span></div>';
+      list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2rem;margin-bottom:.5rem">🔖</div>Aucun marque-page<br><span style="font-size:.82rem">Dans le texte, appuie longuement sur une réplique, puis « Marquer »</span></div>';
       return;
     }
     const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
@@ -6362,7 +6345,7 @@ function renderMarques(tab){
   } else {
     const noteKeys=Object.keys(S.notes).filter(k=>S.dialogues[parseInt(k)]);
     if(!noteKeys.length){
-      list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2rem;margin-bottom:.5rem">📝</div>Aucune note<br><span style="font-size:.82rem">Appuie sur 📝 pendant la lecture</span></div>';
+      list.innerHTML='<div style="padding:2rem;text-align:center;color:var(--ink-3)"><div style="font-size:2rem;margin-bottom:.5rem">📝</div>Aucune note<br><span style="font-size:.82rem">Dans le texte, appuie longuement sur une réplique, puis « Note »</span></div>';
       return;
     }
     const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
@@ -6389,6 +6372,8 @@ function switchSettingsTab(tab){
   renderSettingsTab(tab);
 }
 
+// Le curseur est une vitesse : plus il est à droite, moins on a de temps
+const _delaiLbl=v=>v<0.9?'Plus de temps':v>1.4?'Moins de temps':'Temps normal';
 function renderSettingsTab(tab){
   _settingsTab=tab;
   // Sync onglets
@@ -6415,8 +6400,6 @@ function renderSettingsTab(tab){
   ];
 
   if(tab==='session'){
-    const spd=parseFloat(localStorage.getItem('it.settings')&&JSON.parse(localStorage.getItem('it.settings')||'{}').speed||1);
-    const delay=parseInt(JSON.parse(localStorage.getItem('it.settings')||'{}').souffleurDelay||5);
     body.innerHTML=`
       <div class="settings-section-label">Mon rôle</div>
       <div class="settings-row">
@@ -6459,12 +6442,12 @@ function renderSettingsTab(tab){
       <div class="settings-section-label">Ma réplique (italienne)</div>
       <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:.4rem">
         <div class="settings-row-label">Lire mes répliques</div>
-        <div class="settings-row-sub" style="margin-bottom:.35rem">Écoutez vos répliques avant ou après les avoir dites.</div>
+        <div class="settings-row-sub" style="margin-bottom:.35rem">Écoute tes répliques avant ou après les avoir dites. « Sans pause » lit toute la pièce d'une traite.</div>
         <div class="segment" style="width:100%">
-          ${['skip','before','after','before_after'].map((v,i)=>`
+          ${['skip','before','after','before_after','chain'].map((v,i)=>`
             <div class="seg-opt ${S.myLineBehavior===v?'active':''}"
               onclick="S.myLineBehavior='${v}';saveSettings();renderSettingsTab('session')">
-              ${['Non','Avant','Après','Les deux'][i]}
+              ${['Non','Avant','Après','Les deux','Sans pause'][i]}
             </div>`).join('')}
         </div>
       </div>
@@ -6473,7 +6456,7 @@ function renderSettingsTab(tab){
       <div class="settings-row">
         <div class="settings-row-info">
           <div class="settings-row-label">Réduire l'écoute entre mes répliques</div>
-          <div class="settings-row-sub">Saute automatiquement les passages qui ne concernent pas votre rôle.</div>
+          <div class="settings-row-sub">Saute les longs passages sans ton rôle.</div>
         </div>
         <div class="sw ${S.reduceListening?'on':'off'}" onclick="S.reduceListening=!S.reduceListening;saveSettings();this.classList.toggle('on',S.reduceListening);this.classList.toggle('off',!S.reduceListening)"></div>
       </div>
@@ -6487,11 +6470,11 @@ function renderSettingsTab(tab){
       ${S.autoChain?`
       <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:.3rem">
         <div class="settings-row-label">Délai pour réciter ma réplique</div>
-        <div class="settings-row-sub">Réduisez le délai pour accélérer la répétition.</div>
+        <div class="settings-row-sub">À gauche, plus de temps pour réciter. À droite, la répétition va plus vite.</div>
         <input type="range" min="0.5" max="3" step="0.1" value="${$('autochain-delay')?.value||1}"
-          oninput="if($('autochain-delay'))$('autochain-delay').value=this.value;if($('acd-val'))$('acd-val').textContent=parseFloat(this.value).toFixed(1)+'×'"
+          oninput="setCurseur('autochain-delay',this.value);this.nextElementSibling.textContent=_delaiLbl(this.value)"
           style="width:100%;accent-color:var(--red)">
-        <div style="font-family:'Courier Prime',monospace;font-size:.68rem;color:var(--ink-3);text-align:center;width:100%">${parseFloat($('autochain-delay')?.value||1)<1?'Court':parseFloat($('autochain-delay')?.value||1)>2?'Long':'Moyen'}</div>
+        <div style="font-family:'Courier Prime',monospace;font-size:.68rem;color:var(--ink-3);text-align:center;width:100%">${_delaiLbl($('autochain-delay').value)}</div>
       </div>`:''}
       <div class="settings-row">
         <div class="settings-row-info">
@@ -6503,7 +6486,7 @@ function renderSettingsTab(tab){
       <div class="settings-row">
         <div class="settings-row-info">
           <div class="settings-row-label">Balayer pour changer de réplique</div>
-          <div class="settings-row-sub">Balayez vers la gauche pour la réplique suivante, vers la droite pour la précédente.</div>
+          <div class="settings-row-sub">Vers la gauche pour la suivante, vers la droite pour la précédente.</div>
         </div>
         <div class="sw ${swipeNavEnabled()?'on':'off'}" id="sw-swipe-nav" onclick="setSwipeNav(!swipeNavEnabled());this.classList.toggle('on',swipeNavEnabled());this.classList.toggle('off',!swipeNavEnabled())"></div>
       </div>
@@ -6515,7 +6498,17 @@ function renderSettingsTab(tab){
           <span id="spd-val-s" style="font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--amber)">${parseFloat($('tts-speed')?.value||1).toFixed(1)}×</span>
         </div>
         <input type="range" min="0.5" max="2.2" step="0.1" value="${$('tts-speed')?.value||1}"
-          oninput="$('tts-speed').value=this.value;$('spd-val').textContent=parseFloat(this.value).toFixed(1)+'×';$('spd-val-s').textContent=parseFloat(this.value).toFixed(1)+'×'"
+          oninput="$('spd-val-s').textContent=setCurseur('tts-speed',this.value)"
+          style="width:100%;accent-color:var(--red)">
+      </div>
+      <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:.3rem">
+        <div style="display:flex;justify-content:space-between;width:100%">
+          <div class="settings-row-label">Couper les longues répliques des autres</div>
+          <span id="lim-val-s" style="font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--amber)">${$('lim-val').textContent}</span>
+        </div>
+        <div class="settings-row-sub">La voix s'arrête après ce temps. ∞ : réplique entière.</div>
+        <input type="range" min="0" max="30" step="5" value="${$('line-limit').value}"
+          oninput="$('lim-val-s').textContent=setCurseur('line-limit',this.value)"
           style="width:100%;accent-color:var(--red)">
       </div>
       ${(S.mode==='souffleur'||S.mode==='masquer')?`
@@ -6525,7 +6518,7 @@ function renderSettingsTab(tab){
           <span id="suf-val-s" style="font-family:'Courier Prime',monospace;font-size:.75rem;color:var(--amber)">${$('souffleur-delay')?.value||5}s</span>
         </div>
         <input type="range" min="2" max="15" step="1" value="${$('souffleur-delay')?.value||5}"
-          oninput="$('souffleur-delay').value=this.value;$('suf-val').textContent=this.value+'s';$('suf-val-s').textContent=this.value+'s'"
+          oninput="$('suf-val-s').textContent=setCurseur('souffleur-delay',this.value)"
           style="width:100%;accent-color:var(--red)">
       </div>`:''}
 
@@ -6625,6 +6618,13 @@ function renderSettingsTab(tab){
         </div>
         <div class="sw ${showNums()?'on':'off'}" id="sw-show-nums" onclick="setShowNums(!showNums());renderSettingsTab('affichage')"></div>
       </div>
+      <div class="settings-row">
+        <div class="settings-row-info">
+          <div class="settings-row-label">Minuteur de scène</div>
+          <div class="settings-row-sub">En haut du texte. Toucher : démarrer ou arrêter. Appui long : zéro.</div>
+        </div>
+        <div class="sw ${showTimer()?'on':'off'}" id="sw-show-timer" onclick="setShowTimer(!showTimer());renderSettingsTab('affichage')"></div>
+      </div>
 
       <div class="settings-section-label">Pièce</div>
       <div class="settings-row" style="cursor:pointer" onclick="exportMonTexte()">
@@ -6650,24 +6650,26 @@ function renderSettingsTab(tab){
       </div>
       <div id="el-status2" style="font-family:'Courier Prime',monospace;font-size:.62rem;margin-bottom:.4rem;color:var(--ink-3)">${$('el-status')?.textContent||''}</div>
 
-      <div class="settings-section-label">Cache audio</div>
+      <div class="settings-section-label">Azure Speech</div>
+      <input type="password" id="az-key2" class="txt-input" placeholder="Clé Azure Speech…" style="font-size:.72rem;padding:.3rem .5rem;margin-bottom:.35rem">
+      <select id="az-region2" class="voice-sel" style="margin-bottom:.35rem">${$('az-region').innerHTML}</select>
+      <div style="display:flex;gap:.35rem;margin-bottom:.4rem">
+        <button class="btn primary" style="flex:1;font-size:.68rem;padding:.28rem" onclick="$('az-key').value=$('az-key2').value;$('az-region').value=$('az-region2').value;saveAZKey();$('az-key2').value=''">✓ Sauvegarder</button>
+        <button class="btn" style="font-size:.68rem;padding:.28rem" onclick="testAZKey()">▶ Tester</button>
+      </div>
+      <div id="az-status2" style="font-family:'Courier Prime',monospace;font-size:.62rem;margin-bottom:.4rem;color:var(--ink-3)">${$('az-status')?.textContent||''}</div>
+
+      <div class="settings-section-label">Voix de la pièce</div>
       <div style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3);margin-bottom:.35rem" id="cache-status2"></div>
       <div style="display:flex;gap:.35rem;margin-bottom:.4rem">
         <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préparer les voix pour la troupe</button>
         <button class="btn" style="font-size:.67rem;padding:.28rem" onclick="clearAudioCache()">🗑</button>
       </div>
-      <button class="btn" style="font-size:.65rem;padding:.22rem;width:100%;margin-bottom:.4rem" onclick="testCache()">🔍 Tester le cache GitHub</button>
-      <div id="cache-gh-status2" style="font-family:'Courier Prime',monospace;font-size:.6rem;line-height:1.5"></div>
-
-      <div class="settings-section-label">Hugging Face (scoring sémantique)</div>
-      <div style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--green)">
-        ✓ Scoring sémantique actif via proxy sécurisé
-      </div>
-
       <div class="settings-section-label">Voix par personnage</div>
       <div id="voice-assign-list2"></div>
     `;
-    updateCacheStatus();
+    $('az-region2').value=getAZRegion();
+    updateCacheStatus();updateAZStatus();
     // Render voice assign
     renderVoiceAssignInSettings();
   }
@@ -6675,7 +6677,7 @@ function renderSettingsTab(tab){
 
 // Les états (clé, cache, test) sont écrits dans la barre latérale : on les recopie dans Réglages > Technique,
 // sinon « Tester » n'y affiche aucun résultat
-[['el-status','el-status2'],['el-badge','el-badge2'],['cache-status','cache-status2'],['cache-gh-status','cache-gh-status2']].forEach(([a,b])=>{
+[['el-status','el-status2'],['el-badge','el-badge2'],['cache-status','cache-status2'],['az-status','az-status2']].forEach(([a,b])=>{
   const src=$(a);if(!src)return;
   new MutationObserver(()=>{const d=$(b);if(d){d.innerHTML=src.innerHTML;d.style.color=src.style.color;}})
     .observe(src,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style']});
@@ -6710,8 +6712,9 @@ function setModeFromSettings(modeId){
 // ════ ÉVALUATION VOCALE ════
 const MIC = {
   active:false, reco:null, got:false, restarts:0,
+  parts:[], // morceaux déjà entendus : la reconnaissance s'arrête à chaque silence
 };
-function getHFKey(){ return localStorage.getItem('it.hf_key')||''; }
+
 function micEnabled(){ return (localStorage.getItem('it.mic_mode')||'manuel')!=='off'; }
 function micMode(){ return localStorage.getItem('it.mic_mode')||'manuel'; }
 function micThreshold(){ return parseInt(localStorage.getItem('it.mic_threshold')||'75'); }
@@ -6731,9 +6734,11 @@ function extractKeywords(text){
     .filter(w=>w.length>1&&!STOP_WORDS.has(w));
 }
 function scoreKeywords(spoken, reference){
-  const ref=extractKeywords(reference);
+  let ref=extractKeywords(reference),dits=extractKeywords(spoken);
+  // « Et toi ? », « Je suis là » : que des mots courants, on compare alors tous les mots
+  if(!ref.length){const tous=t=>_normText(t).split(' ').filter(Boolean);ref=tous(reference);dits=tous(spoken);}
   if(!ref.length)return 0;
-  const said=new Set(extractKeywords(spoken));
+  const said=new Set(dits);
   // Scoring exact + scoring normalisé (sans accents)
   const normW=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'');
   const saidNorm=new Set([...said].map(normW));
@@ -6809,7 +6814,9 @@ function startMicEval(di){
   if(location.protocol==='file:'){ toast('❌ Le micro nécessite HTTPS'); return; }
 
   _micRetryDi=di;
-  MIC.active=true; MIC.got=false; MIC.restarts=0;
+  clearAutoChainCountdown();
+  MIC.active=true; MIC.got=false; MIC.restarts=0; MIC.parts=[];
+  $('mic-fini').style.display='';
   $('mic-result').classList.remove('show');
   const p=$('mic-prompt'); if(p)p.textContent='À toi de parler…';
   $('mic-overlay').classList.add('show');
@@ -6824,33 +6831,45 @@ function _micStart(cur){
     if(MIC.reco!==r)return;
     MIC.got=true; MIC.restarts=0;
     const res=e.results[0];
-    const tr=res[0].transcript.trim();
+    const tr=[...MIC.parts.map(a=>a[0]),res[0].transcript.trim()].join(' ');
     const p=$('mic-prompt'); if(p)p.textContent='« '+tr+' »';
     if(res.isFinal){
       // Récupérer jusqu'à 3 alternatives
       const alts=[];
       for(let i=0;i<Math.min(res.length,3);i++) alts.push(res[i].transcript.trim());
-      setTimeout(()=>{if(MIC.active&&MIC.reco===r)_micEvaluate(alts, cur);}, 600); // sauf « Annuler » entre-temps
+      MIC.parts.push(alts);
+      // Réplique encore loin d'être complète : simple pause, on continue d'écouter
+      const mots=t=>_normText(t).split(' ').filter(Boolean).length;
+      if(mots(tr)<0.7*mots(cur.text)&&MIC.parts.length<12){MIC.got=false;_micRestart(cur);return;}
+      setTimeout(()=>{if(MIC.active&&MIC.reco===r)_micFini(cur);}, 600); // sauf « Annuler » entre-temps
     }
   };
   r.onerror=ev=>{
     if(MIC.reco!==r)return; // ancienne écoute, déjà remplacée
     if(ev.error==='no-speech'){
-      if(MIC.restarts<4&&MIC.active){ MIC.restarts++; _micRestart(cur); }
+      if(MIC.active&&MIC.parts.length)_micFini(cur); // plus rien après une partie de la réplique
+      else if(MIC.restarts<4&&MIC.active){ MIC.restarts++; _micRestart(cur); }
       else { toast('Rien capté — parle plus près'); stopMicEval(); }
       return;
     }
     if(ev.error==='aborted'||ev.error==='interrupted')return;
     if(ev.error==='not-allowed'){ toast('❌ Micro refusé'); stopMicEval(); return; }
     if(ev.error==='network'){ toast('❌ Connexion requise pour le micro'); stopMicEval(); return; }
-    stopMicEval();
+    toast('❌ Micro indisponible'); stopMicEval();
   };
   r.onend=()=>{
     if(MIC.reco!==r||!MIC.active||MIC.got)return;
-    if(MIC.restarts<6){ MIC.restarts++; _micRestart(cur); }
+    if(MIC.parts.length&&MIC.restarts>=2)_micFini(cur);
+    else if(MIC.restarts<6){ MIC.restarts++; _micRestart(cur); }
     else{ toast('Rien capté — parle plus près'); stopMicEval(); }
   };
   try{ r.start(); }catch{ stopMicEval(); }
+}
+// Évalue tout ce qui a été entendu (fin de réplique, silence ou « J'ai fini »)
+function _micFini(cur){
+  cur=cur||S.dialogues[_micRetryDi];if(!cur||!MIC.active)return;
+  if(!MIC.parts.length){toast('Rien capté — parle plus près');stopMicEval();return;}
+  _micEvaluate([0,1,2].map(k=>MIC.parts.map(a=>a[k]||a[0]).join(' ')),cur);
 }
 function _micRestart(cur){
   try{ MIC.reco?.abort(); }catch{}
@@ -6902,7 +6921,7 @@ MIC.active=false;
 function _showMicResult(pct,spoken,cur,kwPct=0,semPct=null){
   const el=$('mic-result'); if(!el)return;
   let cls,stars,msg,sound;
-  if(pct>=90){ cls='r-perfect';stars='🌟';msg='Bravo, c\'est parfait !';sound='perfect'; }
+  if(pct>=90){ cls='r-perfect';stars='⭐⭐⭐';msg='Bravo, c\'est parfait !';sound='perfect'; }
   else if(pct>=70){ cls='r-good';stars='⭐⭐';msg='Le sens y est, continue !';sound='good'; }
   else if(pct>=40){ cls='r-fail';stars='⭐';msg='On réessaie ensemble !';sound='fail'; }
   else { cls='r-fail';stars='⭐';msg='On réessaie ensemble !';sound='fail'; }
@@ -6918,7 +6937,7 @@ function _showMicResult(pct,spoken,cur,kwPct=0,semPct=null){
       🔤 mots-clés : ${kwPct}% ${semPct!==null?`· 🧠 sémantique : ${semPct}%`:'· 🧠 sémantique : —'}
     </div>
     ${!ok?`<button class="mic-retry" onclick="retryMicEval()">↺ Réessayer</button>`:''}
-    <button class="mic-retry" onclick="closeMicResult()" style="background:rgba(244,238,228,.12)">Continuer ›</button>`;
+    <button class="mic-retry" onclick="closeMicResult();if(S.autoChain&&S._myTurnPending)togglePlay();" style="background:rgba(244,238,228,.12)">Continuer ›</button>`;
   // Avance auto si réussite
  if(ok&&micAutoAdvance()){
     clearAutoChainCountdown();
@@ -6936,13 +6955,6 @@ function closeMicResult(){
   $('mic-result').classList.remove('show');
   if(MIC._advanceTimer){ clearTimeout(MIC._advanceTimer); MIC._advanceTimer=null; }
 }
-// Bouton « Arrêter » de l'overlay de reconnaissance
-function stopReco(){
-  _pttActive=false;
-  try{ MIC.reco?.stop(); }catch{}
-  stopMicEval();
-  $('reco-overlay')?.classList.remove('show');
-}
 function stopMicEval(){
 _stopMicTimer();
 MIC.active=false;
@@ -6951,8 +6963,18 @@ MIC.active=false;
   $('mic-overlay').classList.remove('show');
 }
   
+// Aide affichée une fois sur le texte : la plupart des outils sont dans l'appui long
+function _aideAppuiVue(){localStorage.setItem('it.aide_appui','1');$('aide-appui')?.remove();}
+function aideAppui(){
+  if(localStorage.getItem('it.aide_appui')||$('aide-appui'))return;
+  const b=document.createElement('div');b.id='aide-appui';b.className='aide-appui';
+  b.innerHTML='<span>💡 <strong>Appuie longuement</strong> sur une réplique : notes, voix, corrections…</span><button onclick="_aideAppuiVue()">Compris</button>';
+  $('play-main').insertBefore(b,document.querySelector('.script-wrapper'));
+}
+
 // ════ MENU CONTEXTUEL RÉPLIQUE ════
 function showLineMenu(di){
+  _aideAppuiVue();
   $('line-menu')?.remove();
   const d=S.dialogues[di];if(!d)return;
   const el=$('sl-'+di);if(!el)return;
@@ -7000,6 +7022,8 @@ function showLineMenu(di){
             <span style="font-family:'Courier Prime',monospace;font-size:.52rem;text-transform:uppercase;letter-spacing:.08em;color:#F4EEE4">Réciter</span>
           </button>`:''}
         </div>
+        <button class="ed-btn" id="line-menu-rec" onclick="event.stopPropagation();recSheet(${di})"><span class="ico">⏺</span><span class="lbl">Enregistrer ma voix</span>${hasRec(di)?'<span class="aside">déjà fait</span>':''}</button>
+        <button class="ed-btn" id="line-menu-hl" onclick="event.stopPropagation();hlSheet(${di})"><span class="ico">🖍</span><span class="lbl">Surligner des mots</span></button>
         ${canCutLine()?`<button id="line-menu-cut" onclick="event.stopPropagation();$('line-menu')?.remove();toggleCut(${di})"
           style="display:flex;align-items:center;gap:10px;padding:11px 16px;background:${d.cut?'#EBE3D4':'#F0DADA'};border-radius:10px;border:none;cursor:pointer;width:100%">
           <span style="font-size:1rem">${d.cut?'↺':'✂'}</span>

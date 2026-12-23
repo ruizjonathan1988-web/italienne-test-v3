@@ -62,8 +62,8 @@ async def main():
            return 'audios en lecture simultanée: '+__auds.filter(a=>!a.paused&&!a.ended).length}""")
         res['audioctx_30']=await E("""async()=>{const a0=__ac;for(let i=0;i<30;i++){await new Promise(res=>TTS.speak('l'+i,'v1',{onend:res}))}return __ac-a0}""")
         res['stopReco']=await E("typeof stopReco")
-        try: await E("stopRecording()"); res['stopRecording']='ok'
-        except Exception as e: res['stopRecording']=str(e)[:80]
+        try: await E("recStop()"); res['recStop']='ok'
+        except Exception as e: res['recStop']=str(e)[:80]
         res['xss']=await E("""async()=>{const t=parseScript('A : x','<img src=x onerror="window.__x=1">','');await DB.put('plays',t);S.plays.unshift(t);await openPlay(t.id);renderLibrary();await new Promise(r=>setTimeout(r,600));return !!window.__x}""")
         res['sw']=await E("navigator.serviceWorker.getRegistration().then(r=>!!r)")
         await page.wait_for_timeout(1500)

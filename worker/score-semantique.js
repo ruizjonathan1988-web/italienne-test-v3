@@ -74,12 +74,19 @@ export default {
     const adresses = env.HF_URL ? [env.HF_URL] : MODELES;
     let derniere = null;
     for (const adresse of adresses) {
-      const hf = await fetch(adresse, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${cle}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ inputs: { source_sentence: source, sentences: phrases } }),
-      });
-      const texte = await hf.text();
+      let hf, texte;
+      try {
+        hf = await fetch(adresse, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${cle}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ inputs: { source_sentence: source, sentences: phrases } }),
+        });
+        texte = await hf.text();
+      } catch (e) {
+        // Panne réseau : réponse lisible par l'app (avec CORS) au lieu d'une erreur Cloudflare
+        console.log('HuggingFace injoignable', e.message);
+        return reponse({ erreur: 'service injoignable' }, 502, entetes);
+      }
       // Modèle retiré ou introuvable : on essaie le suivant
       if (hf.status === 404 || hf.status === 410) { derniere = { statut: hf.status, texte }; console.log('Modèle indisponible', hf.status, adresse); continue; }
       // On relaie le vrai statut (dont 503 « modèle en chauffe », que l'app sait réessayer)
