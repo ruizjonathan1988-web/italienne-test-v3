@@ -57,7 +57,7 @@ async def main():
         tts.clear(); await page.goto(commun.URL.replace('index.html','comparer-voix.html'))
         await page.wait_for_function("document.querySelectorAll('#e-voix option').length===2")
         verif('comparaison : répliques de la pièce proposées',await E("document.querySelectorAll('#replique option').length")==total)
-        await page.click('#g-go'); t=await page.text_content('#g-etat'); verif('comparaison : sans clé Gemini, message clair','clé Gemini' in t and not gem,t)
+        await page.click('#g-go'); await page.wait_for_selector('#g-etat.err'); t=await page.text_content('#g-etat'); verif('comparaison : sans clé Gemini, message clair','clé Gemini' in t and not gem,t)
         await page.fill('#g-cle','cle-test')
         for tour in range(2):
             for x in 'ge':
