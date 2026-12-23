@@ -956,9 +956,10 @@ body.has-tabs .play-header{padding:.35rem .68rem}
         <div class="sb-label">Voix de la pièce</div>
         <div style="font-family:'Courier Prime',monospace;font-size:.62rem;color:var(--ink-3);margin-bottom:.38rem" id="cache-status">—</div>
         <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.35rem">
-          <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préparer les voix pour la troupe</button>
+          <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Enregistrer toutes les voix</button>
           <button class="btn" style="font-size:.67rem;padding:.28rem" title="Vider le cache" onclick="clearAudioCache()">🗑</button>
         </div>
+        <a class="btn" style="font-size:.65rem;padding:.22rem;width:100%;justify-content:center;text-decoration:none;margin-bottom:.4rem" href="comparer-voix.html">🎧 Comparer Gemini et ElevenLabs</a>
         <div id="prechauffe-bar" style="display:none">
           <div style="height:3px;background:var(--line-l);border-radius:2px">
             <div id="prechauffe-fill" style="height:100%;background:var(--amber);border-radius:2px;width:0%;transition:width .3s"></div>
@@ -1825,7 +1826,7 @@ async function audioCacheGet(key){
   }catch(e){ console.warn('[GH fetch] erreur:', e.message); sur=false; }
 
   // 4. Firebase Storage (désactivé — fichiers sur GitHub Pages uniquement)
-  // 4. Firebase Storage : voix préparées pour toute la troupe (bouton « Préparer les voix »)
+  // 4. Firebase Storage : voix préparées pour toute la troupe (bouton « Enregistrer toutes les voix »)
   if(FB_ST && navigator.onLine!==false){
     try{
       const ref=FB_ST.ref(`tts_cache/${await _md5(key)}.mp3`);
@@ -1850,16 +1851,46 @@ async function _md5(str){
   return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+// Écrit la voix sur le téléphone et prévient si elle n'a pas pu être gardée (sinon elle serait
+// générée, donc payée, une deuxième fois sans que personne ne le sache)
+let _alerteVoix=0;
+async function _audioEcrire(key,blob){
+  const db=await openAudioDB();
+  const ok=!!db&&await new Promise(res=>{
+    try{
+      const tx=db.transaction('blobs','readwrite');
+      tx.objectStore('blobs').put(blob,key);
+      tx.oncomplete=()=>res(true);
+      tx.onerror=tx.onabort=()=>{console.warn('[Voix non enregistrée]',tx.error?.message);res(false);};
+    }catch(e){console.warn('[Voix non enregistrée]',e.message);res(false);}
+  });
+  if(!ok&&Date.now()-_alerteVoix>60000){
+    _alerteVoix=Date.now();
+    toast('⚠️ Voix non enregistrée sur ce téléphone (mémoire pleine ou navigation privée) : elle sera générée à nouveau la prochaine fois.',6000);
+  }
+  return ok;
+}
+// Demande au navigateur de ne pas effacer les voix quand le téléphone manque de place
+let _stockageProtege=false;
+function _protegerStockage(){
+  if(_stockageProtege)return;
+  _stockageProtege=true;
+  try{navigator.storage?.persist?.().catch(()=>{});}catch{}
+}
+// Une réplique redemandée pendant sa génération (pause puis ▶) attend le même appel, au lieu d'en payer un second
+const _voixEnCours=new Map();
+function _uneSeuleFois(key,generer){
+  if(!_voixEnCours.has(key))_voixEnCours.set(key,generer().finally(()=>_voixEnCours.delete(key)));
+  return _voixEnCours.get(key);
+}
+
 async function audioCachePut(key, blob, uploadToFB=true){
   // 1. Mémoire
   if(_audioCache.size>150) _audioCache.delete(_audioCache.keys().next().value);
   _audioCache.set(key,blob);
   // 2. IndexedDB
-  const db=await openAudioDB();
-  if(db){
-    const tx=db.transaction('blobs','readwrite');
-    tx.objectStore('blobs').put(blob,key);
-  }
+  _protegerStockage();
+  await _audioEcrire(key,blob);
   // 3. Firebase Storage (partagé avec la troupe)
   // Nom de fichier = empreinte de la clé (la clé brute contient espaces, ponctuation, « / »…)
   if(uploadToFB && FB_ST){
@@ -1874,15 +1905,23 @@ async function audioCacheClear(){
   if(db){const tx=db.transaction('blobs','readwrite');tx.objectStore('blobs').clear();}
 }
 
-async function audioCacheCount(){
+// Répliques de la pièce ouverte dont la voix actuelle est enregistrée sur ce téléphone
+async function audioCompterPiece(){
+  const lignes=S.dialogues.filter(l=>!l.cut),total=lignes.length;
   const db=await openAudioDB();
-  if(!db)return 0;
-  return new Promise(res=>{
-    const tx=db.transaction('blobs','readonly');
-    const req=tx.objectStore('blobs').count();
-    req.onsuccess=()=>res(req.result);
-    req.onerror=()=>res(0);
+  if(!db)return{n:0,total};
+  const cles=await new Promise(res=>{
+    const req=db.transaction('blobs','readonly').objectStore('blobs').getAllKeys();
+    req.onsuccess=()=>res(new Set(req.result));
+    req.onerror=()=>res(new Set());
   });
+  const styles=['',...Object.values(AZ_TONE_STYLE).map(x=>'||'+x)];
+  let n=0;
+  for(const l of lignes){
+    const k=voiceForRole(l.role)+'||'+l.text;
+    if(cles.has(k)||styles.some(x=>cles.has('az2||'+k+x))||cles.has(await _md5(k)))n++;
+  }
+  return{n,total};
 }
 
 function getELKey(){ return localStorage.getItem('it.el_key') || ''; }
@@ -2025,7 +2064,10 @@ function _azSdk(){
     document.head.appendChild(s);
   });
 }
-async function _azFetch(text, voiceId, ctx){
+function _azFetch(text, voiceId, ctx){
+  return _uneSeuleFois('az||'+voiceId+'||'+text+'||'+(ctx?.tone||''),()=>_azGenerer(text,voiceId,ctx));
+}
+async function _azGenerer(text, voiceId, ctx){
   const k=getAZKey();
   const region=getAZRegion();
   const style=AZ_TONE_STYLE[ctx?.tone]||'';
@@ -2153,7 +2195,10 @@ playAudioBlob(blob, ()=>{ btn.textContent='▶ Tester'; btn.disabled=false; }, r
   }
 }
 
-async function _elFetch(text, voiceId, ctx){
+function _elFetch(text, voiceId, ctx){
+  return _uneSeuleFois('el||'+voiceId+'||'+text,()=>_elGenerer(text,voiceId,ctx));
+}
+async function _elGenerer(text, voiceId, ctx){
   const k = getELKey(); if(!k) throw new Error('Pas de clé');
   if(!text || !voiceId) throw new Error('text/voiceId manquant');
   const cacheKey = voiceId + '||' + text;
@@ -4105,16 +4150,11 @@ async function updateCacheStatus(){
     el.style.color = 'var(--ink-4)';
     return;
   }
-  const n=await audioCacheCount();
-  const total=S.dialogues.length;
-  if(n===0){el.textContent='Cache vide';el.style.color='var(--ink-4)';}
-  else if(total>0){
-    const pct=Math.round(Math.min(n,total)/total*100);
-    el.textContent=`${n}/${total} répliques en cache (${pct}%)`;
-    el.style.color=pct>=100?'var(--green)':pct>50?'var(--amber)':'var(--ink-3)';
-  } else {
-    el.textContent=n+' entrées en cache';el.style.color='var(--ink-3)';
-  }
+  const piece=S.play;
+  const {n,total}=await audioCompterPiece();
+  if(S.play!==piece)return;
+  el.textContent=n===0?'Aucune voix enregistrée sur ce téléphone':`${n}/${total} répliques enregistrées sur ce téléphone`;
+  el.style.color=n===0?'var(--ink-4)':n>=total?'var(--green)':'var(--amber)';
 }
 
 let _prechauffing=false;
@@ -4159,11 +4199,11 @@ async function prechauffer(){
 }
 
 async function clearAudioCache(){
-  if(!confirm('Vider tout le cache audio ?'))return;
+  if(!confirm('Effacer les voix enregistrées de toutes les pièces sur ce téléphone ? Celles qui ne sont pas partagées avec la troupe devront être générées à nouveau, avec ta clé.'))return;
   await audioCacheClear();
   _audioCache.clear();
   updateCacheStatus();
-  toast('Cache audio vidé');
+  toast('Voix enregistrées effacées');
 }
 
 // ════ OUTIL 2 : QUIZ DE MÉMORISATION ════
@@ -6650,13 +6690,14 @@ function renderSettingsTab(tab){
       </div>
       <div id="el-status2" style="font-family:'Courier Prime',monospace;font-size:.62rem;margin-bottom:.4rem;color:var(--ink-3)">${$('el-status')?.textContent||''}</div>
 
-      <div class="settings-section-label">Cache audio</div>
+      <div class="settings-section-label">Voix enregistrées</div>
       <div style="font-family:'Courier Prime',monospace;font-size:.65rem;color:var(--ink-3);margin-bottom:.35rem" id="cache-status2"></div>
       <div style="display:flex;gap:.35rem;margin-bottom:.4rem">
-        <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Préparer les voix pour la troupe</button>
+        <button class="btn primary" style="flex:1;font-size:.67rem;padding:.28rem" onclick="prechauffer()">☁ Enregistrer toutes les voix</button>
         <button class="btn" style="font-size:.67rem;padding:.28rem" onclick="clearAudioCache()">🗑</button>
       </div>
       <button class="btn" style="font-size:.65rem;padding:.22rem;width:100%;margin-bottom:.4rem" onclick="testCache()">🔍 Tester le cache GitHub</button>
+      <a class="btn" style="font-size:.65rem;padding:.22rem;width:100%;justify-content:center;text-decoration:none;margin-bottom:.4rem" href="comparer-voix.html">🎧 Comparer Gemini et ElevenLabs</a>
       <div id="cache-gh-status2" style="font-family:'Courier Prime',monospace;font-size:.6rem;line-height:1.5"></div>
 
       <div class="settings-section-label">Hugging Face (scoring sémantique)</div>

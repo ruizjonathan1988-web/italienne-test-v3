@@ -19,6 +19,7 @@ Le faux Firebase des tests de troupe (transactions comprises) est dans `faux_fir
 | `test_troupe.py` | versions du texte, coupes, notes partagées, à deux appareils |
 | `test_troupe_fiabilite.py` | enregistrements qui suivent une nouvelle version (local, cloud, partagés, orphelins gardés), « Nouveau code » qui garde les notes partagées, note écrite par un membre pendant l'envoi d'une version |
 | `test_preparer_voix.py` | voix préparées par le metteur en scène, retrouvées sans clé par un autre téléphone |
+| `test_voix_enregistrees.py` | une voix générée est gardée sur le téléphone : aucun nouvel appel à la relecture ni après rechargement ; compteur, mémoire pleine ; page `comparer-voix.html` |
 
 ## Pièce de référence
 
