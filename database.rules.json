@@ -11,10 +11,10 @@
     "sessions": {
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('createdBy').val() === auth.uid)",
+        ".write": "auth != null && (data.exists() ? data.child('createdBy').val() === auth.uid : newData.child('createdBy').val() === auth.uid)",
         "members": {
           "$member": {
-            ".write": "auth != null && auth.uid === $member"
+            ".write": "auth != null && auth.uid === $member && root.child('sessions').child($code).child('createdBy').exists()"
           }
         },
         "playVersion": {
@@ -24,7 +24,7 @@
           "$di": {
             ".validate": "$di.matches(/^[0-9]+$/)",
             "$author": {
-              ".write": "auth != null && auth.uid === $author",
+              ".write": "auth != null && auth.uid === $author && root.child('sessions').child($code).child('createdBy').exists()",
               ".validate": "newData.hasChildren(['text', 'at']) && newData.child('text').isString() && newData.child('text').val().length <= 2000 && newData.child('at').isNumber() && (!newData.child('author').exists() || (newData.child('author').isString() && newData.child('author').val().length <= 120))"
             }
           }
@@ -34,7 +34,7 @@
     "shared_recordings": {
       "$key": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('uploadedBy').val() === auth.uid)"
+        ".write": "auth != null && (!data.exists() || data.child('uploadedBy').val() === auth.uid) && (!newData.exists() || newData.child('uploadedBy').val() === auth.uid)"
       }
     }
   }

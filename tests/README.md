@@ -10,6 +10,7 @@ Le faux Firebase des tests de troupe (transactions comprises) est dans `faux_fir
 | `test_import.py` | import collé et fichier TXT, bilan d'import (chiffres, personnages, « Corriger » → éditeur, alertes format non reconnu / noms proches / une seule réplique, « Voir le texte extrait ») ; captures dans `/tmp/italiennes-bilan-*.png` |
 | `test_worker.mjs` | Worker du score sémantique : origine, CORS, taille des textes, plafond d'appels |
 | `test_general.py` | import, les 8 modes, les écrans, partage de session entre deux appareils, audio (une seule voix à la fois, un seul AudioContext), injection HTML, hors ligne |
+| `test_securite.py` | pièces piégées (fichier JSON, session de troupe), codes de session, suppression définitive, mémoire pleine, pause et navigation pendant la lecture, noms et mots avec apostrophe, quiz et jeu des lettres, recherche, bouton retour, micro maintenu, éditeur |
 | `test_voix.py` | distribution des voix par genre et âge, ton tiré des didascalies, contexte envoyé à ElevenLabs, SSML Azure |
 | `test_micro.py` | évaluation de la réplique au relâchement du micro (appui maintenu) |
 | `test_editeur.py` | l'éditeur garde le rôle choisi |

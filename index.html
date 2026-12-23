@@ -128,6 +128,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;heigh
 .s-line.is-me{border-left-color:var(--amber)}
 .s-line.is-me.current{background:var(--hl-me);border-left-color:var(--amber)}
 .s-line.bookmarked::after{content:'🔖';position:absolute;right:.18rem;top:.32rem;font-size:.6rem}
+.s-num{font-family:'Courier Prime',monospace;font-size:.68em;font-weight:400;color:var(--ink-3);margin-right:.45em}
 .s-role{font-family:'IM Fell English',serif;font-size:.93rem;font-weight:700;margin-bottom:.13rem}
 .s-text{font-size:.96rem;line-height:1.7;color:var(--ink-2)}
 /* Masqué — texte PRÉSENT dans le DOM, rendu invisible par CSS */
@@ -810,7 +811,6 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 #ed-toast button{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid rgba(244,238,228,.45);background:transparent;color:#F4EEE4;font-family:'Courier Prime',monospace;font-size:.9rem;font-weight:700;cursor:pointer}
 </style>
 <!-- Azure Speech SDK -->
-<script defer src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script defer onerror="window._fbLoadErr=true" src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
@@ -1229,23 +1229,33 @@ const DB={
   async init(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t');this._useLS=true;}catch{}},
   _k:(s,k)=>`it.${s}.${k}`,_ks:(s)=>`it.${s}.__k`,
   _getKeys(s){try{return JSON.parse(localStorage.getItem(this._ks(s))||'[]');}catch{return[];}},
-  _setKeys(s,ks){try{localStorage.setItem(this._ks(s),JSON.stringify(ks));}catch{}},
+  _setKeys(s,ks){localStorage.setItem(this._ks(s),JSON.stringify(ks));},
+  // _mem : navigation privée, ou données qui n'ont pas pu être écrites (mémoire pleine) ; elles passent
+  // avant la copie enregistrée, plus ancienne
   async getAll(s){
-    if(!this._useLS)return Object.values(this._mem[s]||{});
-    return this._getKeys(s).map(k=>{try{return JSON.parse(localStorage.getItem(this._k(s,k)));}catch{return null;}}).filter(Boolean);
+    const mem=this._mem[s]||{};
+    if(!this._useLS)return Object.values(mem);
+    return[...Object.values(mem),...this._getKeys(s).filter(k=>!(k in mem)).map(k=>{try{return JSON.parse(localStorage.getItem(this._k(s,k)));}catch{return null;}}).filter(Boolean)];
   },
   async get(s,k){
-    if(!this._useLS)return(this._mem[s]||{})[k]||null;
+    if(!this._useLS||(this._mem[s]&&k in this._mem[s]))return(this._mem[s]||{})[k]||null;
     try{const v=localStorage.getItem(this._k(s,k));return v?JSON.parse(v):null;}catch{return null;}
   },
   async put(s,v){
     const k=v.id;if(!k)return;
     if(!this._useLS){if(!this._mem[s])this._mem[s]={};this._mem[s][k]=v;return;}
-    try{localStorage.setItem(this._k(s,k),JSON.stringify(v));const ks=this._getKeys(s);if(!ks.includes(k)){ks.unshift(k);this._setKeys(s,ks);}
-    }catch{if(!this._mem[s])this._mem[s]={};this._mem[s][k]=v;}
+    try{
+      localStorage.setItem(this._k(s,k),JSON.stringify(v));const ks=this._getKeys(s);if(!ks.includes(k)){ks.unshift(k);this._setKeys(s,ks);}
+      delete(this._mem[s]||{})[k];
+    }catch(e){
+      if(!this._mem[s])this._mem[s]={};this._mem[s][k]=v;
+      console.warn('[Stockage]',s,k,e.message);
+      toast('⚠️ Mémoire du téléphone pleine : les changements seront perdus à la fermeture. Exporte ta pièce ou supprime des pièces.',6000);
+    }
   },
   async del(s,k){
-    if(!this._useLS){delete(this._mem[s]||{})[k];return;}
+    delete(this._mem[s]||{})[k];
+    if(!this._useLS)return;
     try{localStorage.removeItem(this._k(s,k));const ks=this._getKeys(s).filter(x=>x!==k);this._setKeys(s,ks);}catch{}
   },
 };
@@ -1257,14 +1267,22 @@ const $=id=>document.getElementById(id);
 let _toastT;
 function toast(msg,dur=2600){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),dur);}
 function loading(show,msg='',sub=''){$('loading').classList.toggle('show',show);if(msg)$('load-msg').textContent=msg;if(sub!==undefined)$('load-sub').textContent=sub;}
-function showScreen(n){
+function showScreen(n,sansHistorique){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   const s=$('screen-'+n);if(s)s.classList.add('active');
-    if(n==='library'){
-    if(S.play) cleanupPlayTimers();
+  if(n==='library'){
+    if(S.play){stopAll();cleanupPlayTimers();}
     S.play = null;
     renderLibrary();
   }
+  // Le bouton ▶ n'a de sens que sur le texte
+  $('fab-play').classList.toggle('show',n==='play'&&!!S.play);
+  if(n==='play'&&S.play){
+    _currentTab='texte';
+    ['biblio','texte','marques','reglages'].forEach(t=>$('tab-'+t)?.classList.toggle('active',t==='texte'));
+    updateFabPlay();
+  }
+  if(sansHistorique)return;
   if(n==='library')history.replaceState({},'','');
   else history.pushState({},'','');
 }
@@ -1791,6 +1809,7 @@ async function audioCacheGet(key){
   }
   // Absences déjà constatées pendant la session : pas de nouvelle requête réseau
   if(_netMiss.has(key)) return null;
+  let sur=navigator.onLine!==false; // hors ligne ou réseau coupé : on réessaiera plus tard
   // 3. GitHub Pages (tts_cache préchauffé)
   try{
     const hash=await _md5(key);
@@ -1801,7 +1820,7 @@ async function audioCacheGet(key){
       await audioCachePut(key,blob,false);
       return blob;
     }
-  }catch(e){ console.error('[GH fetch] erreur:', e); }
+  }catch(e){ console.warn('[GH fetch] erreur:', e.message); sur=false; }
 
   // 4. Firebase Storage (désactivé — fichiers sur GitHub Pages uniquement)
   // 4. Firebase Storage : voix préparées pour toute la troupe (bouton « Préparer les voix »)
@@ -1817,7 +1836,7 @@ async function audioCacheGet(key){
       }
     }catch{}
   }
-  _netMiss.add(key);
+  if(sur)_netMiss.add(key);
   return null;
 }
 const _netMiss=new Set();
@@ -1877,7 +1896,6 @@ const AZ_VOICES_FR = [
   {id:'fr-FR-CelesteNeural',   name:'Céleste',   gender:'F', region:'fr-FR'},
   {id:'fr-FR-ClaudeNeural',    name:'Claude',    gender:'M', region:'fr-FR'},
   {id:'fr-FR-CoralieNeural',   name:'Coralie',   gender:'F', region:'fr-FR'},
-  {id:'fr-FR-EloiseNeural',    name:'Eloise',    gender:'F', region:'fr-FR'},
   {id:'fr-FR-JacquelineNeural',name:'Jacqueline',gender:'F', region:'fr-FR'},
   {id:'fr-FR-JeromeNeural',    name:'Jérôme',    gender:'M', region:'fr-FR'},
   {id:'fr-FR-JosephineNeural', name:'Joséphine', gender:'F', region:'fr-FR'},
@@ -1934,9 +1952,9 @@ async function testCache(){
   try{
     const r=await fetch(url,{method:'HEAD'});
     if(r.ok){
-      el.innerHTML=`<span style="color:var(--green)">✓ Cache OK</span><br>Voix: ${voice}<br>Hash: ${hash.slice(0,12)}…`;
+      el.innerHTML=`<span style="color:var(--green)">✓ Cache OK</span><br>Voix: ${esc(voice)}<br>Hash: ${hash.slice(0,12)}…`;
     } else {
-      el.innerHTML=`<span style="color:var(--red)">✗ 404 — Hash introuvable</span><br>Voix: ${voice}<br>Hash: ${hash.slice(0,12)}…<br>Texte: "${line.text.slice(0,30)}…"`;
+      el.innerHTML=`<span style="color:var(--red)">✗ 404 — Hash introuvable</span><br>Voix: ${esc(voice)}<br>Hash: ${hash.slice(0,12)}…<br>Texte: "${esc(line.text.slice(0,30))}…"`;
     }
   }catch(e){
     el.innerHTML=`<span style="color:var(--red)">Erreur réseau</span>`;
@@ -1994,6 +2012,17 @@ function _azGetSynth(voiceId, k, region, rate){
 // Vider le pool quand la clé change
 function _azClearPool(){ _azSynthPool.forEach(v=>{try{v.synth.close();}catch{}});_azSynthPool.clear(); }
 
+// SDK Azure chargé à la première génération, donc seulement si une clé est enregistrée : les autres
+// téléphones n'exécutent pas ce script externe, dont l'adresse ne permet pas de vérifier l'empreinte
+let _azSdkP=null;
+function _azSdk(){
+  if(window.SpeechSDK)return Promise.resolve();
+  return _azSdkP=_azSdkP||new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src='https://aka.ms/csspeech/jsbrowserpackageraw';
+    s.onload=res;s.onerror=()=>{_azSdkP=null;s.remove();rej(new Error('SDK Azure non chargé (connexion requise)'));};
+    document.head.appendChild(s);
+  });
+}
 async function _azFetch(text, voiceId, ctx){
   const k=getAZKey();
   const region=getAZRegion();
@@ -2008,6 +2037,7 @@ async function _azFetch(text, voiceId, ctx){
   // Pas de clé → pas d'appel Azure possible
   if(!k) throw new Error('MP3 absent du cache et pas de clé Azure');
 
+  await _azSdk();
   // Utiliser le SDK Azure Speech (évite les problèmes CORS de l'API REST)
   return new Promise((resolve, reject)=>{
     try{
@@ -2237,6 +2267,10 @@ const TTS={
     this.stop();
     const gen = ++this._gen;
     const stale = () => gen !== this._gen;
+    // Une voix arrêtée (pause, réplique suivante) émet encore une fin ou une erreur : elle ne doit
+    // pas faire avancer la lecture
+    const fin = opts.onend;
+    opts = {...opts, onend: () => { if (!stale()) fin?.(); }};
     const lim = opts.limit && opts.limit > 0 ? limitText(text, opts.limit) : text;
 
     // 1. 🔥 LECTURE PRIORITAIRE DEPUIS LE CACHE ELEVENLABS
@@ -2432,7 +2466,7 @@ function _loadPlayVoices(play){
   S.voiceAssignments=v.voices||{};S.voiceProfiles=v.profiles||{};S.roleCast=v.cast||{};
 }
 function saveSettings(){
-  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceByPlay:_syncVoiceByPlay(),blancLevel:S.blancLevel,autoChain:S.autoChain}));}catch{}
+  try{localStorage.setItem('it.settings',JSON.stringify({mode:S.mode,myLineBehavior:S.myLineBehavior,voiceByPlay:_syncVoiceByPlay(),blancLevel:S.blancLevel,autoChain:S.autoChain,reduceListening:S.reduceListening}));}catch{}
 }
 
 function loadSettings(){
@@ -2443,8 +2477,52 @@ function loadSettings(){
     if(d.myLineBehavior&&MY_LINE_OPTS.find(o=>o.id===d.myLineBehavior))S.myLineBehavior=d.myLineBehavior;
     if(typeof d.blancLevel==='number')S.blancLevel=d.blancLevel;
     if(typeof d.autoChain==='boolean')S.autoChain=d.autoChain;
+    if(typeof d.reduceListening==='boolean')S.reduceListening=d.reduceListening;
     if(d.voiceByPlay&&typeof d.voiceByPlay==='object')S.voiceByPlay=d.voiceByPlay;
   }catch{}
+}
+
+// ════ PIÈCES REÇUES (fichier JSON, session de troupe) ════
+// Ces données viennent d'ailleurs et finissent dans la page (attributs, boutons) : on ne garde que les
+// champs connus, au bon type, et tous les index sont recalculés. Lève une erreur si ce n'est pas une pièce.
+const PLAY_ID_RE=/^[\w-]{1,80}$/;
+function assainirPiece(d){
+  if(!d||typeof d!=='object'||!d.lines||typeof d.lines!=='object')throw new Error('pièce illisible (champ « lines » absent)');
+  const txt=(v,max)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,max):'';
+  const num=v=>typeof v==='number'&&isFinite(v)?v:undefined;
+  const lines=[];
+  Object.values(d.lines).forEach(l=>{ // Firebase peut rendre un objet au lieu d'un tableau
+    if(!l||typeof l!=='object')return;
+    const text=txt(l.text,20000),role=txt(l.role,120).trim();
+    if(!text)return;
+    if(l.type==='dialogue'&&role){const o={type:'dialogue',role,text};if(l.cut===true)o.cut=true;lines.push(o);}
+    else lines.push({type:l.type==='scene'?'scene':'direction',text});
+  });
+  _edReindex(lines);
+  const connus=new Map();
+  Object.values(d.roles||{}).forEach(r=>{if(r&&typeof r.name==='string')connus.set(r.name,r.color);});
+  const compte=new Map([...connus.keys()].map(n=>[n,{count:0,wordCount:0}]));
+  lines.forEach(l=>{
+    if(l.type!=='dialogue')return;
+    if(!compte.has(l.role))compte.set(l.role,{count:0,wordCount:0});
+    const c=compte.get(l.role);c.count++;c.wordCount+=l.text.split(/\s+/).length;
+  });
+  const roles=[...compte].filter(([,c])=>c.count).map(([name,c],i)=>({name,count:c.count,
+    color:/^#[0-9a-f]{3,8}$/i.test(connus.get(name)||'')?connus.get(name):ROLE_COLORS[i%ROLE_COLORS.length],wordCount:c.wordCount}));
+  const titres=lines.filter(l=>l.type==='scene');
+  const p={id:PLAY_ID_RE.test(d.id)?String(d.id):uuid(),title:txt(d.title,300)||'Pièce importée',author:txt(d.author,300),lines,roles,
+    scenes:titres.length?titres.map((l,i)=>({idx:i,title:l.text})):[{idx:0,title:'Scène 1'}],importedAt:Date.now(),progress:0};
+  if(d.voices&&typeof d.voices==='object'){
+    const v={voices:{},profiles:{},cast:{}},src=k=>d.voices[k]&&typeof d.voices[k]==='object'?d.voices[k]:{};
+    roles.forEach(({name:n})=>{
+      const vo=src('voices')[n],pr=src('profiles')[n],ca=src('cast')[n];
+      if(typeof vo==='string')v.voices[n]=vo.slice(0,200);
+      if(pr&&typeof pr==='object')v.profiles[n]={label:txt(pr.label,40),pitch:num(pr.pitch)??1,rate:num(pr.rate)??1};
+      if(ca&&typeof ca==='object')v.cast[n]={gender:['F','M'].includes(ca.gender)?ca.gender:'?',age:['enfant','âgé'].includes(ca.age)?ca.age:'adulte'};
+    });
+    p.voices=v;
+  }
+  return p;
 }
 
 // ════ LIBRARY ════
@@ -2482,11 +2560,9 @@ async function renderLibrary(){
 }
 async function toggleFav(id){const p=S.plays.find(p=>p.id===id);if(!p)return;p.favorite=!p.favorite;await DB.put('plays',p);S.plays.sort((a,b)=>{if(a.favorite&&!b.favorite)return-1;if(!a.favorite&&b.favorite)return 1;return b.importedAt-a.importedAt;});renderLibrary();}
 async function deletePlay(id){
-  if(!confirm('Supprimer cette pièce ?'))return;
-    if(S.play && S.play.id === id) {
-    cleanupPlayTimers();
-    S.play = null;
-  }
+  if(!confirm('Supprimer cette pièce ?'))return false;
+  if(S.play&&S.play.id===id){stopAll();cleanupPlayTimers();S.play=null;}
+  await DB.del('plays',id);
   await DB.del('positions',id);
   await DB.del('progress',id);
   await DB.del('highlights',id);
@@ -2496,8 +2572,9 @@ async function deletePlay(id){
   await Promise.all(bms.filter(b=>b.playId===id).map(b=>DB.del('bookmarks',b.id)));
   S.plays=S.plays.filter(p=>p.id!==id);
   renderLibrary();toast('Pièce supprimée');
+  return true;
 }
-async function confirmDelete(){if(S.play)await deletePlay(S.play.id);showScreen('library');}
+async function confirmDelete(){if(S.play&&!await deletePlay(S.play.id))return;switchTab('biblio');}
 function _expById(id){doExport(S.plays.find(p=>p.id===id));}
 function doExport(p){if(!p)return;const b=new Blob([JSON.stringify(p,null,2)],{type:'application/json'});const u=URL.createObjectURL(b);Object.assign(document.createElement('a'),{href:u,download:`${p.title}.italienne.json`}).click();URL.revokeObjectURL(u);}
 function exportCurrentPlay(){doExport(S.play);}
@@ -2506,17 +2583,20 @@ $('btn-import-json').addEventListener('click',()=>{
   inp.addEventListener('change',async e=>{
     const f=e.target.files[0];if(!f)return;
     try{
-      const data=JSON.parse(await f.text());
-      // Validation minimale
-      if(!data||typeof data!=='object')throw new Error('Format invalide');
-      if(!Array.isArray(data.lines))throw new Error('Champ "lines" manquant ou invalide');
-      if(!Array.isArray(data.roles))data.roles=[];
-      if(!Array.isArray(data.scenes))data.scenes=[{idx:0,title:'Scène 1'}];
-      if(!data.title)data.title='Pièce importée';
-      if(!data.id)data.id=uuid();
-      data.importedAt=Date.now();
+      const data=assainirPiece(JSON.parse(await f.text()));
+      const n=data.lines.filter(l=>l.type==='dialogue').length;
+      const deja=S.plays.find(p=>p.id===data.id);
+      if(deja){
+        if(confirm(`« ${deja.title} » est déjà dans la bibliothèque. OK : la remplacer par le fichier. Annuler : garder les deux.`)){
+          // Notes, marque-pages et enregistrements suivent leurs répliques
+          await remapLocalPlayData(data.id,remapDialogueIdx(deja.lines.filter(l=>l.type==='dialogue'),data.lines.filter(l=>l.type==='dialogue')),n);
+          ['favorite','sessionVersion','sessionPushedAt'].forEach(k=>{if(deja[k]!==undefined)data[k]=deja[k];});
+          data.editedAt=Date.now();
+          S.plays=S.plays.filter(p=>p.id!==data.id);
+        }else data.id=uuid();
+      }
       await DB.put('plays',data);S.plays.unshift(data);renderLibrary();
-      toast(`Pièce importée — ${data.lines.filter(l=>l.type==='dialogue').length} répliques`);
+      toast(`Pièce importée — ${n} répliques`);
     }catch(err){toast('Erreur JSON : '+err.message);}
   });
   inp.click();
@@ -2559,15 +2639,19 @@ async function extractPDF(file){
     await new Promise((res,rej)=>{
       const s=document.createElement('script');
       s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      // Empreinte : le navigateur refuse le fichier s'il a été modifié
+      s.integrity='sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==';s.crossOrigin='anonymous';
       s.onload=()=>{
         pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         res();
       };
-      s.onerror=rej;
+      s.onerror=()=>rej(new Error('lecteur PDF non chargé (connexion requise)'));
       document.head.appendChild(s);
     });
   }
-  const buf=await file.arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;let out='';
+  const buf=await file.arrayBuffer();
+  // isEvalSupported:false : un PDF piégé ne peut pas exécuter de code (CVE-2024-4367, pdf.js < 4.2)
+  const pdf=await pdfjsLib.getDocument({data:buf,isEvalSupported:false}).promise;let out='';
   for(let i=1;i<=pdf.numPages;i++){
     loading(true,'Extraction PDF…',`Page ${i}/${pdf.numPages}`);
     const page=await pdf.getPage(i);const content=await page.getTextContent();
@@ -2588,7 +2672,7 @@ async function extractPDF(file){
   return out;
 }
 async function extractDOCX(file){
-  if(!window.JSZip){await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=r;s.onerror=j;document.head.appendChild(s);});}
+  if(!window.JSZip){await new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.integrity='sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==';s.crossOrigin='anonymous';s.onload=r;s.onerror=()=>j(new Error('lecteur DOCX non chargé (connexion requise)'));document.head.appendChild(s);});}
   const buf=await file.arrayBuffer();const zip=await JSZip.loadAsync(buf);
   const doc=zip.file('word/document.xml');if(!doc)throw new Error('ce fichier DOCX ne contient pas de texte (word/document.xml absent)');
   return docxXmlToText(await doc.async('string'));
@@ -2677,8 +2761,6 @@ document.body.classList.add('has-tabs');
 closeSidebar();
 $('fab-play').classList.add('show');
 updateFabPlay();
-updateFabPlay
-function updateBottomBar() {}
 // Mettre à jour onglet actif
 ['biblio','texte','marques','reglages'].forEach(t=>{
   $('tab-'+t)?.classList.toggle('active', t==='texte');
@@ -2871,9 +2953,11 @@ const _navHistory=[];let _navFuture=[];
 function navigate(delta){
   // Mode boucle: bord de pièce → wrap-around
   if(S.loopActive&&S.mode!=='aleatoire'){
-    const n=S.lineIdx+delta;
-    if(n<0){S.lineIdx=S.dialogues.length-1;_nav();toast('🔁');return;}
-    if(n>=S.dialogues.length){S.lineIdx=0;_nav();toast('🔁');return;}
+    if(nextLiveIdx(S.lineIdx+delta,delta)<0){
+      const n=nextLiveIdx(delta>0?0:S.dialogues.length-1,delta);if(n<0)return;
+      S.lineIdx=n;if(S.isPlaying){TTS.stop();_planStep(200);}
+      _nav();toast('🔁');return;
+    }
   }
   if(S.mode==='aleatoire'){
     if(delta<0&&_navHistory.length>1){
@@ -2894,7 +2978,7 @@ function navigate(delta){
   while(n>=0&&n<S.dialogues.length&&S.dialogues[n].cut)n+=delta; // les coupes sont sautées
   if(n<0||n>=S.dialogues.length)return;
   S.lineIdx=n;
-  if(S.isPlaying){TTS.stop();_nav();setTimeout(playStep,200);return;}
+  if(S.isPlaying){TTS.stop();_nav();_planStep(200);return;}
   _nav();
 }
 function jumpScene(si){const fi=S.dialogues.findIndex(d=>d.scIdx===si);const fi2=fi>=0?fi:S.dialogues.findIndex(d=>d.scIdx>=si);if(fi2>=0){S.lineIdx=fi2;_nav();}}
@@ -2993,23 +3077,16 @@ function renderBlancText(text,di){
     if(threshold<ratio){
       // Remplacer par des underscores de longueur similaire
       const underscores='_'.repeat(Math.max(2,Math.min(token.length,8)));
-      return`<span class="blanc-word" data-word="${esc(token.replace(/'/g, '&#39;'))}" onclick="event.stopPropagation();toggleRevealWord(this)" title="Tap pour révéler">${underscores}</span>`;
+      return`<span class="blanc-word" data-word="${esc(token)}" onclick="event.stopPropagation();toggleRevealWord(this)" title="Tap pour révéler">${underscores}</span>`;
     }
     return esc(token);
   }).join('');
   return result;
 }
-function highlightSearch(text,di){
-  if(!S.searchMatches.length)return esc(text);
-  const query=$('search-input')?.value||'';
-  if(!query)return esc(text);
-  const re=new RegExp('('+query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
-  return esc(text).replace(re,(m,p)=>`<mark class="${S.searchMatches[S.searchIdx]?.di===di?'current-match':''}">${p}</mark>`);
-}
 function renderScript(){
   if(!S.play)return;
   const roleMap={};S.play.roles.forEach(r=>{roleMap[r.name]=r.color;});
-  const cutsVisible=showCuts();
+  const cutsVisible=showCuts(),nums=showNums();
   let html='';
   // Appui long (ou clic droit) sur un titre de scène ou une didascalie : menu de correction
   const lp=li=>`data-li="${li}" ontouchstart="this._lpt=Date.now()" ontouchend="if(Date.now()-this._lpt>600){event.preventDefault();edLineSheet(${li});}" oncontextmenu="event.preventDefault();edLineSheet(${li})"`;
@@ -3042,7 +3119,7 @@ function renderScript(){
    ontouchend="if(Date.now()-this._lpt>700&&${di}===S.lineIdx){event.preventDefault();showLineMenu(${di});}"
          ontouchend="if(Date.now()-this._lpt>900){event.preventDefault();showLineMenu(${di});}"
           oncontextmenu="event.preventDefault();showLineMenu(${di})" ${note?`style="${noteBorder}"`:''}>
-      <div class="s-role" style="color:${color}">${esc(line.role)}${line.cut?'<span class="cut-badge">✂ coupé</span>':''}</div>
+      <div class="s-role" style="color:${color}">${nums?`<span class="s-num">${di+1}</span>`:''}${esc(line.role)}${line.cut?'<span class="cut-badge">✂ coupé</span>':''}</div>
       ${noteDot}${textHtml}${renderSharedNotes(di)}</div>`;
   });
   $('script-view').innerHTML=html;
@@ -3069,7 +3146,7 @@ function renderScrubber(){
   const ds=S.dialogues,total=ds.length;if(!total)return;
   // Garder le curseur existant avant de reconstruire
   let html='';
-  ds.forEach((d,i)=>{html+=`<div class="s-tick" style="top:${(i/(total-1)*100).toFixed(2)}%;background:${isMyLine(d.role)?'var(--amber)':'var(--line)'}"></div>`;});
+  ds.forEach((d,i)=>{html+=`<div class="s-tick" style="top:${(i/Math.max(1,total-1)*100).toFixed(2)}%;background:${isMyLine(d.role)?'var(--amber)':'var(--line)'}"></div>`;});
   track.innerHTML=html;
   // Recréer le curseur immédiatement après
   const cur=document.createElement('div');cur.className='s-cursor';track.appendChild(cur);
@@ -3138,6 +3215,14 @@ function togglePlay(){
   }
   if(S._playStepLock) return;
 
+  // « À vous » était affiché, puis on est allé sur la réplique d'un partenaire : on lit celle-ci
+  const ici = S.dialogues[S.lineIdx];
+  if((S._myTurnPending || S._afterPending) && S.lineIdx !== S._pendingIdx && ici && !isMyLine(ici.role)){
+    stopAll();
+    startPlay();
+    return;
+  }
+
   if(S._afterPending){
     S._afterPending = false;
     S._myTurnPending = false;
@@ -3200,6 +3285,8 @@ function stopAll(){
   if(S._playStepTimeout) clearTimeout(S._playStepTimeout);
   S._playStepLock = false;
   S.isPlaying = false;
+  S._myTurnPending = false;
+  S._afterPending = false;
   TTS.stop();
   clearSouffleur();
   clearAutoChainCountdown();
@@ -3293,7 +3380,7 @@ function _pauseMyTurn(afterPending,msg){
   S.isPlaying=false;
   TTS.stop();
   const fab=$('fab-play');if(fab){fab.classList.remove('playing');fab.textContent='▶';}
-  S._myTurnPending=true;
+  S._myTurnPending=true;S._pendingIdx=S.lineIdx;
   S._afterPending=!!afterPending;
   updateFabPlay();
   setHeaderMyTurn(msg);
@@ -3320,11 +3407,13 @@ function _pauseMyTurn(afterPending,msg){
   }
 }
 
+// Prochaine étape de lecture : une seule à la fois (stopAll annule celle qui attend)
+function _planStep(ms){clearTimeout(S._playStepTimeout);S._playStepTimeout=setTimeout(playStep,ms);}
 function playStep(){
   if(!S.isPlaying) return;
   const cur = S.dialogues[S.lineIdx];
   if(!cur){
-    if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
+    if(S.loopActive){ S.lineIdx = 0; _nav(); _planStep(400); return; }
     stopAll(); toast('Fin de la pièce ✓'); return;
   }
   if(cur.cut){
@@ -3332,11 +3421,12 @@ function playStep(){
     const n = _nextPlayable(S.lineIdx);
     if(n >= S.dialogues.length){
       const first = S.loopActive ? nextLiveIdx(0,1) : -1;
-      if(first >= 0){ S.lineIdx = first; _nav(); setTimeout(playStep,100); return; }
+      if(first >= 0){ S.lineIdx = first; _nav(); _planStep(100); return; }
       stopAll(); toast('Fin de la pièce ✓'); return;
     }
-    S.lineIdx = n; _nav(); setTimeout(playStep,50); return;
+    S.lineIdx = n; _nav(); _planStep(50); return;
   }
+  const idx = S.lineIdx; // si on change de réplique pendant la voix, on repart de la nouvelle
   const isMe = isMyLine(cur.role);
   const lim = parseInt($('line-limit')?.value||0);
 
@@ -3347,7 +3437,7 @@ function playStep(){
       if(nextMyIdx > 0 && gap > 5){
         S.lineIdx = Math.max(S.lineIdx, nextMyIdx - 1);
         _nav();
-        setTimeout(playStep, 100);
+        _planStep( 100);
         return;
       }
     }
@@ -3355,13 +3445,14 @@ function playStep(){
     TTS.speakRole(cur.text, cur.role, {limit: lim, onend: () => {
       resetHeader();
       if(!S.isPlaying) return;
+      if(S.lineIdx !== idx){ _planStep(100); return; }
       const next = _nextPlayable(S.lineIdx);
       if(next >= S.dialogues.length){
-        if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
+        if(S.loopActive){ S.lineIdx = 0; _nav(); _planStep(400); return; }
         stopAll(); toast('Fin de la pièce ✓'); return;
       }
       S.lineIdx = next; _nav();
-      setTimeout(playStep, 300);
+      _planStep( 300);
     }});
     return;
   }
@@ -3370,14 +3461,16 @@ function playStep(){
   const beh = S.myLineBehavior;
   const afterPlay = () => {
     resetHeader();
+    if(!S.isPlaying) return;
+    if(S.lineIdx !== idx){ _planStep(100); return; }
     if(beh === 'chain'){
       const next = _nextPlayable(S.lineIdx);
       if(next >= S.dialogues.length){
-        if(S.loopActive){ S.lineIdx = 0; _nav(); setTimeout(playStep,400); return; }
+        if(S.loopActive){ S.lineIdx = 0; _nav(); _planStep(400); return; }
         stopAll(); toast('Fin de la pièce ✓'); return;
       }
       S.lineIdx = next; _nav();
-      setTimeout(playStep, 300);
+      _planStep( 300);
     } else {
       const afterPending = (beh === 'after' || beh === 'before_after');
       _pauseMyTurn(afterPending, 'À vous — ▶ pour continuer');
@@ -3432,7 +3525,7 @@ function hearLine(di){
       resetHeader();
       if(wasPlaying && !['lecture','masquer','karaoke'].includes(S.mode)){
         setHeaderMyTurn('▶ pour continuer');
-        S._myTurnPending = true;
+        S._myTurnPending = true;S._pendingIdx = S.lineIdx;
       }
     }
   });
@@ -3528,6 +3621,7 @@ function toggleSearch(){
 }
 function closeSearch(){
   $('search-bar').style.display='none';
+  clearTimeout(_searchDebT);$('search-input').value='';$('search-count').textContent='';
   S.searchMatches=[];S.searchIdx=0;
   renderScript();
 }
@@ -3626,8 +3720,8 @@ function renderTextWithHighlights(text, di, forSearch){
     const wi = wordIdx++;
     const isHL = hlSet.has(wi);
     // Highlight recherche dans le token
-    let display = esc(token);
-    if(re){ re.lastIndex=0; display = display.replace(re, '<mark>$1</mark>'); }
+    // Découpe avant l'échappement : chercher « amp » ne doit pas abîmer un « & » du texte
+    const display = re ? token.split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join('') : esc(token);
     return `<span class="${isHL?'hl-word':''}" data-di="${di}" data-wi="${wi}"
       >${display}</span>`;
   }).join('');
@@ -3921,7 +4015,7 @@ pm.addEventListener('touchend',e=>{
 // ════ KEYBOARD ════
 document.addEventListener('keydown',e=>{
   if(!$('screen-play').classList.contains('active'))return;
-  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;
+  if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();navigate(1);}
   if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();navigate(-1);}
   if(e.key===' '){e.preventDefault();togglePlay();}
@@ -3946,13 +4040,16 @@ document.addEventListener('DOMContentLoaded',()=>{
 // ════ ÉDITEUR ════
 function serializePlay(play){return play.lines.map(l=>{if(l.type==='scene')return'##'+l.text+'##';if(l.type==='direction')return'#'+l.text+'#';return l.role+' : '+l.text;}).join('\n');}
 function parseEditorText(raw,play){
+  const noms=play.roles.map(r=>r.name).sort((a,b)=>b.length-a.length);
   const lines=raw.split('\n'),newLines=[],rolesCount={};let scIdx=0,curSc=0,dIdx=0;
   const push=o=>{o.idx=newLines.length;newLines.push(o);};
   lines.forEach(l=>{
     const t=l.trim();if(!t)return;
     if(/^##.+##$/.test(t)){push({type:'scene',text:t.slice(2,-2).trim(),scIdx});scIdx++;curSc=scIdx-1;return;}
     if(/^#.+#$/.test(t)){push({type:'direction',text:t.slice(1,-1).trim(),scIdx:curSc});return;}
-    const d=matchDialogue(t);
+    // Personnages déjà connus d'abord : « Le père : … » ne ressemble pas à un nom pour le parseur
+    const connu=noms.find(n=>t.startsWith(n+' : ')&&t.length>n.length+3);
+    const d=connu?{role:connu,text:t.slice(connu.length+3).trim(),inlineDir:''}:matchDialogue(t);
     if(d){if(d.inlineDir)push({type:'direction',text:d.inlineDir,scIdx:curSc});push({type:'dialogue',role:d.role,text:d.text,dIdx:dIdx++,scIdx:curSc});rolesCount[d.role]=(rolesCount[d.role]||0)+1;return;}
     push({type:'direction',text:t,scIdx:curSc});
   });
@@ -3966,7 +4063,7 @@ function parseEditorText(raw,play){
   return{...play,lines:newLines,roles,scenes};
 }
 function openEditor(){
-  if(!S.play)return;stopAll();
+  if(!S.play||_edDenied())return;stopAll();
   $('editor-area').value=serializePlay(S.play);
   showScreen('editor');
 }
@@ -4152,6 +4249,7 @@ function jeuDistractors(correctWord){
 function openLettres(){
   if(!S.play){toast('Ouvre une pièce d\'abord');return;}
   if(!S.myRole){toast('Choisis ton rôle d\'abord dans la sidebar');return;}
+  stopAll();
   showScreen('lettres');
   jeuStart();
 }
@@ -4178,7 +4276,11 @@ function jeuStart(){
   jeuLoadLine();
 }
 
+// Réplique terminée : passage à la suivante après un court délai. Tant qu'il court, rien d'autre ne valide
+// (un second appui faisait sauter une réplique)
+function jeuSuite(ms){clearTimeout(JEU._t);JEU._t=setTimeout(()=>{JEU._t=null;JEU.idx++;jeuLoadLine();},ms);}
 function jeuLoadLine(){
+  clearTimeout(JEU._t);JEU._t=null;
   if(JEU.idx>=JEU.total){jeuEnd();return;}
   const cur=JEU.lines[JEU.idx];
   JEU.words=jeuTokenize(cur.text);
@@ -4283,7 +4385,7 @@ function jeuChoicesHTML(activeWord){
     </div>
     <div style="display:flex;flex-direction:column;gap:.45rem;width:100%;max-width:300px">
       ${choices.map(w=>`
-        <button onclick="jeuTryChoice('${esc(w)}','${esc(correct)}')"
+        <button data-mot="${esc(w)}" onclick="jeuTryChoice(this.dataset.mot,JEU.words[JEU.wi].text)"
           style="padding:.6rem 1rem;border:1.5px solid var(--line);border-radius:2px;
                  background:var(--paper);color:var(--ink);cursor:pointer;
                  font-family:'IM Fell English',serif;font-size:1rem;
@@ -4294,6 +4396,7 @@ function jeuChoicesHTML(activeWord){
 }
 
 function jeuActivateJoker(){
+  if(JEU._t) return;
   JEU.jokerMode=true;
   // Trouver le premier mot non validé
   JEU.wi=JEU.words.findIndex(w=>w.type==='word'&&w.state==='todo');
@@ -4314,6 +4417,7 @@ function jeuTryChoice(chosen, correct){
 // ── MICRO ──
 // fullLine=true → valide la réplique entière, false → valide mot par mot (joker)
 function jeuStartMic(fullLine){
+  if(JEU._t) return;
   if(JEU._recoActive){ jeuStopMic(); return; }
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){ jeuSwitchToChoices(); return; }
@@ -4426,11 +4530,12 @@ function jeuLineOk(score){
   jeuRevealAll('done');
   const cb=$('jeu-combo');
   if(cb&&JEU.combo>=2){cb.textContent=`🔥 x${JEU.combo}`;}
-  setTimeout(()=>{JEU.idx++;jeuLoadLine();},900);
+  jeuSuite(900);
 }
 
 // ── VALIDATION MOT (joker) ──
 function jeuWordOk(){
+  if(JEU._t) return;
   const word=JEU.words[JEU.wi];
   if(!word) return;
   word.state='done';
@@ -4443,6 +4548,7 @@ function jeuWordOk(){
 }
 
 function jeuWordFail(){
+  if(JEU._t) return;
   JEU.combo=0;
   JEU.lives--;
   jeuFlash('red');
@@ -4452,7 +4558,7 @@ function jeuWordFail(){
     jeuRevealAll('fail');
     JEU.linesFail++;
     JEU.lives=3;
-    setTimeout(()=>{JEU.idx++;jeuLoadLine();},1200);
+    jeuSuite(1200);
     return;
   }
   jeuRender();
@@ -4487,7 +4593,7 @@ function jeuNextWord(){
     jeuRevealAll('done');
     const bonusPts=JEU.combo>=5?50:JEU.combo>=3?25:0;
     if(bonusPts) JEU.score+=bonusPts;
-    setTimeout(()=>{JEU.idx++;jeuLoadLine();},900);
+    jeuSuite(900);
   } else {
     JEU.wi=next;
     jeuRender();
@@ -4546,7 +4652,7 @@ function jeuEnd(){
 }
 
 function jeuRestart(){ jeuStart(); }
-function jeuQuit(){ JEU.active=false; jeuStopMic(); showScreen(S.play?'play':'library'); }
+function jeuQuit(){ clearTimeout(JEU._t);JEU._t=null; JEU.active=false; jeuStopMic(); showScreen(S.play?'play':'library'); }
 
 // ════ ANCIEN CODE LETTRES (remplacé) ════
 // Les fonctions ci-dessous sont des stubs pour compatibilité
@@ -4560,11 +4666,13 @@ function renderLettresEnd(){}
 
 function openQuiz(){
   if(!S.play||!S.myRole){toast('Choisis un rôle d\'abord');return;}
+  stopAll();
   showScreen('quiz');
   startQuiz();
 }
 
 function startQuiz(){
+  clearTimeout(QZ._t);
   // Récupérer toutes les répliques du rôle, les mélanger
   const myLines = S.dialogues.filter(d=>!d.cut&&isMyLine(d.role));
   if(!myLines.length){renderQuizEmpty();return;}
@@ -4699,7 +4807,7 @@ function checkQuiz(){
   if(nextBtns)nextBtns.style.display='flex';
   // Avancer auto si bonne réponse et pas le dernier
   if(isOk&&QZ.idx<QZ.total-1){
-    setTimeout(nextQuiz, 1800);
+    QZ._t=setTimeout(nextQuiz, 1800);
   }
 }
 
@@ -4709,6 +4817,7 @@ function hearQuizLine(){
 }
 
 function nextQuiz(){
+  clearTimeout(QZ._t); // « Suivante » touché avant l'avance automatique : une seule question passée
   QZ.idx++;
   renderQuiz();
 }
@@ -4822,7 +4931,7 @@ function renderFilRouge(){
 function jumpToFilLine(di){
   showScreen('play');
   S.lineIdx=di;_nav();
-  toast('Réplique '+di);
+  toast('Réplique '+(di+1));
 }
 
 // ════ OUTIL 5 : EXPORT MON TEXTE ════
@@ -4832,7 +4941,7 @@ function exportMonTexte(){
   if(!myLines.length){toast('Aucune réplique pour ce rôle');return;}
   let txt=`${S.play.title}\n`;
   if(S.play.author)txt+=`${S.play.author}\n`;
-  txt+=`Rôle : ${S.myRole}\n`;
+  txt+=`Rôle : ${S.myRoles.join(', ')||S.myRole}\n`;
   txt+='─'.repeat(40)+'\n\n';
   myLines.forEach(d=>{
     const prev=prevLiveDialogue(d.dIdx);
@@ -4842,7 +4951,7 @@ function exportMonTexte(){
     } else {
       txt+='  [Début]\n';
     }
-    txt+=`${S.myRole} : ${d.text}\n\n`;
+    txt+=`${d.role} : ${d.text}\n\n`;
   });
   const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
   const url=URL.createObjectURL(blob);
@@ -5014,8 +5123,8 @@ function fbSharedPath(code,...parts){ return ['sessions',code,...parts].join('/'
 
 // ════ SYNC PIÈCES ════
 // Envoyer une pièce dans Firebase (à l'import)
-async function fbUploadPlay(play){
-  if(!FB)return;
+async function fbUploadPlay(play,manuel){
+  if(!FB){if(manuel)toast('Hors ligne : envoi impossible pour le moment');return;}
   try{
     // On ne stocke que les métadonnées + lines (pas les blobs audio)
     const payload={
@@ -5027,7 +5136,7 @@ async function fbUploadPlay(play){
     };
     await FB.ref(fbPath('plays',play.id)).set(payload);
     toast('☁ Pièce sauvegardée dans le cloud');
-  }catch(e){ console.warn('fbUploadPlay:',e.message); }
+  }catch(e){ console.warn('fbUploadPlay:',e.message); if(manuel)toast('Envoi impossible : '+e.message,4000); }
 }
 
 // Télécharger une pièce depuis Firebase (via code session)
@@ -5160,15 +5269,13 @@ function watchSessionMembers(code){
 // Rejoindre une session existante
 async function fbJoinSession(code){
   if(!FB)return false;
-  try{
-    const snap=await FB.ref(fbSharedPath(code)).once('value');
-    if(!snap.exists())return false;
-    // Enregistrer notre présence
-    await FB.ref(fbSharedPath(code,'members',FB_UID)).set({
-      joinedAt:Date.now(), role:S.myRole||'', uid:FB_UID
-    });
-    return snap.val();
-  }catch{ return false; }
+  const snap=await FB.ref(fbSharedPath(code)).once('value');
+  if(!snap.exists())return false;
+  // Enregistrer notre présence
+  await FB.ref(fbSharedPath(code,'members',FB_UID)).set({
+    joinedAt:Date.now(), role:S.myRole||'', uid:FB_UID
+  });
+  return snap.val();
 }
 
 // ════ FONCTIONS MISES À JOUR ════
@@ -5288,7 +5395,10 @@ async function deleteEnreg(key){
 
 // generateSessionCode — crée aussi la session Firebase
 async function generateSessionCode(){
-  const words=['THÉÂTRE','SCÈNE','RIDEAU','ACTEUR','RAMPE','PLATEAU','COULISSE','TEXTE','RÉPLIQUE','TROUPE'];
+  // Quiconque a le code lit la pièce et les notes : 6 caractères tirés au hasard (sans 0/O, 1/I/L),
+  // au lieu de 4 chiffres qu'un script pouvait tous essayer
+  const words=['RIDEAU','ACTEUR','RAMPE','PLATEAU','COULISSE','TEXTE','TROUPE','DECOR','COSTUME','LOGE'];
+  const alpha='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
   // Ancienne session de cet appareil sur la même pièce : ses notes partagées suivent
   // dans la nouvelle (rattachées au texte publié maintenant, auteurs inchangés)
   const prev=troupeMeta();let prevNotes=null;
@@ -5304,8 +5414,8 @@ async function generateSessionCode(){
   let code='',ver=1;
   for(let essai=0;essai<6;essai++){
     const w=words[Math.floor(Math.random()*words.length)];
-    const n=Math.floor(1000+Math.random()*9000);
-    code=w+n;
+    let n='';while(n.length<6){const o=crypto.getRandomValues(new Uint8Array(1))[0];if(o<248)n+=alpha[o%31];}
+    code=w+'-'+n;
     if(!(S.play && FB))break;
     if(code===prev?.code){code='';continue;} // un nouveau code, vraiment
     ver=await fbCreateSession(code, S.play.id);
@@ -5332,14 +5442,24 @@ async function generateSessionCode(){
   toast('Code : '+code+(copied?` · ${copied} note${copied>1?'s':''} de la troupe reprise${copied>1?'s':''}`:''));
 }
 
+// Code tapé : majuscules, espaces retirés, et accents facultatifs pour les anciens codes (« theatre1234 »)
+function normCode(c){
+  c=String(c||'').normalize('NFC').toUpperCase().replace(/\s+/g,'').replace(/[–—]/g,'-');
+  return c.replace(/^THEATRE/,'THÉÂTRE').replace(/^SCENE/,'SCÈNE').replace(/^REPLIQUE/,'RÉPLIQUE');
+}
 // joinSession — récupère les infos de la pièce depuis Firebase si disponible
 async function joinSession(){
-  const code=($('join-code-input')?.value||'').trim().toUpperCase();
+  const code=normCode($('join-code-input')?.value);
   if(!code){toast('Entre un code');return;}
-  localStorage.setItem('it.session_code',code);
+  // Lettres, chiffres et tiret : les autres signes sont refusés par Firebase
+  if(!/^[\p{L}\d-]{4,40}$/u.test(code)){toast('Ce code n\'est pas valable : vérifie-le');return;}
   if(FB){
-    const sessionData = await fbJoinSession(code);
+    let sessionData;
+    try{sessionData=await fbJoinSession(code);}
+    catch(e){toast('Connexion à la session impossible : '+e.message,4000);return;}
+    if(sessionData&&!PLAY_ID_RE.test(sessionData.playId)){toast('Session illisible');return;}
     if(sessionData){
+      localStorage.setItem('it.session_code',code);
       toast(`Session rejointe : ${code} — Pièce : ${sessionData.title||'?'}`);
       troupeSetMeta({code,playId:sessionData.playId,createdBy:sessionData.createdBy,playVersion:sessionData.playVersion||1});
       troupeAttach(); // prévient si notre copie de la pièce est en retard sur la troupe
@@ -5350,7 +5470,7 @@ async function joinSession(){
           if(confirm(`Télécharger la pièce "${sessionData.title}" depuis le cloud ?`)){
             fbDownloadSessionPlay(sessionData).then(async play=>{
               if(play){
-                play.importedAt=Date.now();
+                play=assainirPiece({...play,id:sessionData.playId});
                 play.sessionVersion=sessionData.playVersion||1;
                 await DB.put('plays',play);
                 S.plays.unshift(play);
@@ -5362,11 +5482,13 @@ async function joinSession(){
         },500);
       }
     } else {
-      troupeSetMeta(null);troupeAttach();
-      toast('Session rejointe : '+code+' (code non trouvé dans le cloud)');
+      // On garde la session en cours : une faute de frappe ne la fait plus perdre
+      toast('Aucune session avec le code '+code+' : vérifie-le',4000);
+      return;
     }
   } else {
-    toast('Session rejointe : '+code+' (mode hors ligne)');
+    toast('Hors ligne : impossible de rejoindre une session pour le moment',4000);
+    return;
   }
   renderPartage();
 }
@@ -5394,7 +5516,7 @@ function renderPartage(){
           ${dlg} répliques · ${p.roles.length} personnages · ${prog}% parcouru
         </div>
         <div style="margin-top:.5rem;display:flex;gap:.45rem;flex-wrap:wrap">
-          <button class="btn" style="font-size:.68rem;padding:.25rem .55rem" onclick="fbUploadPlay(S.play)">☁ Envoyer dans le cloud</button>
+          <button class="btn" style="font-size:.68rem;padding:.25rem .55rem" onclick="fbUploadPlay(S.play,true)">☁ Envoyer dans le cloud</button>
         </div>
       </div>
     </div>
@@ -5404,7 +5526,7 @@ function renderPartage(){
         Partage ce code avec ta troupe — ils pourront télécharger la pièce automatiquement.
       </div>
       ${code
-        ?`<div class="session-code" onclick="copySessionCode('${code}')" title="Tap pour copier">${code}</div>
+        ?`<div class="session-code" data-code="${esc(code)}" onclick="copySessionCode(this.dataset.code)" title="Tap pour copier">${esc(code)}</div>
           <div style="font-size:.72rem;color:var(--ink-4);text-align:center;font-family:'Courier Prime',monospace">
             Tap pour copier · <span style="cursor:pointer;color:var(--red)" onclick="generateSessionCode()">Nouveau code</span>
           </div>
@@ -5417,7 +5539,7 @@ function renderPartage(){
     <div>
       <div class="section-label">Rejoindre une session</div>
       <div style="display:flex;gap:.45rem">
-        <input type="text" id="join-code-input" class="txt-input" placeholder="Ex: THÉÂTRE123" style="flex:1;text-transform:uppercase;font-family:'Courier Prime',monospace;font-size:.9rem">
+        <input type="text" id="join-code-input" class="txt-input" placeholder="Ex : RIDEAU-K7P4XQ" style="flex:1;text-transform:uppercase;font-family:'Courier Prime',monospace;font-size:.9rem">
         <button class="btn primary" onclick="joinSession()">Rejoindre</button>
       </div>
     </div>
@@ -5432,6 +5554,8 @@ function renderPartage(){
 // restent stables : les coupes sont filtrées à l'usage.
 function showCuts(){return localStorage.getItem('it.show_cuts')!=='0';}
 function setShowCuts(on){localStorage.setItem('it.show_cuts',on?'1':'0');if(S.play)renderScript();}
+function showNums(){return localStorage.getItem('it.show_nums')==='1';}
+function setShowNums(on){localStorage.setItem('it.show_nums',on?'1':'0');if(S.play)renderScript();}
 function nextLiveIdx(from,delta){
   let i=from;
   while(i>=0&&i<S.dialogues.length&&S.dialogues[i].cut)i+=delta;
@@ -5718,19 +5842,19 @@ async function troupeApplyVersion(){
     const sp=(await FB.ref(fbSharedPath(m.code,'play')).once('value')).val();
     const ver=(await FB.ref(fbSharedPath(m.code,'playVersion')).once('value')).val()||1;
     if(!sp?.lines)throw new Error('version introuvable');
-    const newLines=Object.values(sp.lines).filter(Boolean);
+    const recu=assainirPiece({...sp,id:m.playId}),newLines=recu.lines;
     const local=S.plays.find(p=>p.id===m.playId)||await DB.get('plays',m.playId);
     if(!local){
-      const play={...sp,lines:newLines,importedAt:Date.now(),sessionVersion:ver};
+      const play={...recu,sessionVersion:ver};
       await DB.put('plays',play);S.plays.unshift(play);renderLibrary();
       loading(false);toast('✓ Pièce téléchargée');return;
     }
     const oldD=local.lines.filter(l=>l.type==='dialogue'),newD=newLines.filter(l=>l.type==='dialogue');
     const map=remapDialogueIdx(oldD,newD);
     const res=await remapLocalPlayData(local.id,map,newD.length);
-    const updated={...local,lines:newLines,roles:sp.roles||local.roles,scenes:sp.scenes||local.scenes,
-      title:sp.title||local.title,author:sp.author??local.author,sessionVersion:ver};
-    if(sp.voices)updated.voices=sp.voices;
+    const updated={...local,lines:newLines,roles:recu.roles,scenes:recu.scenes,
+      title:sp.title?recu.title:local.title,author:sp.author!==undefined?recu.author:local.author,sessionVersion:ver};
+    if(recu.voices)updated.voices=recu.voices;
     await DB.put('plays',updated);
     const i=S.plays.findIndex(p=>p.id===updated.id);if(i>=0)S.plays[i]=updated;else S.plays.unshift(updated);
     if(S.play&&S.play.id===updated.id)await troupeReloadOpenPlay(updated,res.lineIdx);
@@ -5743,7 +5867,7 @@ async function troupeApplyVersion(){
 async function troupeReloadOpenPlay(play,lineIdx){
   stopAll();
   const keep=S.myRoles.filter(r=>play.roles.some(x=>x.name===r));
-  S.play=play;S.dialogues=play.lines.filter(l=>l.type==='dialogue');
+  S.play=play;_loadPlayVoices(play);S.dialogues=play.lines.filter(l=>l.type==='dialogue');
   if(keep.length){S.myRoles=keep;if(!keep.includes(S.myRole))S.myRole=keep[0];}
   else{S.myRole=play.roles[0]?.name||null;S.myRoles=S.myRole?[S.myRole]:[];}
   S.lineIdx=Math.min(lineIdx,Math.max(0,S.dialogues.length-1));
@@ -5907,6 +6031,7 @@ function updateFabPlay(){
 }
 
 function onFabTap(){
+  if(_pttLong){ _pttLong = false; return; } // clic émis à la fin d'un appui maintenu : déjà évalué
   const cur = S.dialogues[S.lineIdx];
   const isMyTurn = S._myTurnPending && !S.isPlaying;
   const isMicMode = MIC_MODES_OK.includes(S.mode);
@@ -5931,9 +6056,10 @@ function onFabTap(){
 // ── PUSH-TO-TALK ──
 // En mode manuel : appui = démarre, relâchement = évalue immédiatement
 let _pttActive = false;
-let _pttHoldT = null;
+let _pttT0 = 0, _pttLong = false; // début de l'appui, et appui maintenu (> 500 ms)
 
 function onFabPointerDown(e){
+  _pttLong = false;
   if(micMode() !== 'manuel') return; // PTT seulement en mode manuel
   const cur = S.dialogues[S.lineIdx];
   const isMyTurn = S._myTurnPending && !S.isPlaying;
@@ -5941,7 +6067,7 @@ function onFabPointerDown(e){
   if(!isMyTurn || !isMicMode || !cur || !isMyLine(cur.role)) return;
   if(_micTimerExpired) return; // déjà en mode "suivant"
   e.preventDefault();
-  _pttActive = true;
+  _pttActive = true; _pttT0 = Date.now();
   _stopMicTimer();
   // Démarrer le micro en mode continu pour PTT
   _micStartPTT(cur);
@@ -5951,6 +6077,7 @@ function onFabPointerUp(e){
   if(!_pttActive) return;
   e.preventDefault();
   _pttActive = false;
+  _pttLong = Date.now() - _pttT0 > 500;
   _micStopPTT();
 }
 
@@ -5967,15 +6094,21 @@ function _micStartPTT(cur){
   r.lang='fr-FR'; r.continuous=true; r.interimResults=true; r.maxAlternatives=3;
   MIC.reco=r;
   r.onresult=e=>{
+    if(MIC.reco!==r)return;
     MIC.got=true;
     const res=e.results[e.results.length-1];
     const tr=res[0].transcript.trim();
     const p=$('mic-prompt'); if(p)p.textContent='« '+tr+' »';
-    // Accumuler les alternatives du dernier résultat final
-    if(res.isFinal){
-      MIC._pttAlts=[];
-      for(let i=0;i<Math.min(res.length,3);i++) MIC._pttAlts.push(res[i].transcript.trim());
+    // Une pause dans la réplique donne plusieurs résultats : on évalue l'ensemble, pas seulement la fin.
+    // Android répète parfois le début dans le résultat suivant : on garde alors le plus long.
+    const morceaux=[];
+    for(let i=0;i<e.results.length;i++){
+      const t=e.results[i][0].transcript.trim();if(!t)continue;
+      if(morceaux.length&&t.startsWith(morceaux[morceaux.length-1]))morceaux.pop();
+      morceaux.push(t);
     }
+    MIC._pttAlts=[morceaux.join(' ')];
+    for(let i=1;i<Math.min(res.length,3);i++) MIC._pttAlts.push([...morceaux.slice(0,-1),res[i].transcript.trim()].join(' '));
   };
   r.onerror=ev=>{
     if(ev.error==='aborted'||ev.error==='interrupted')return;
@@ -5985,7 +6118,7 @@ function _micStartPTT(cur){
   r.onend=()=>{
     // Si relâché et qu'on a des résultats → évaluer
     // Bouton relâché et parole captée → on évalue la réplique
-    if(!_pttActive && MIC.got && MIC._pttAlts.length){
+    if(!_pttActive && MIC.reco===r && MIC.got && MIC._pttAlts.length){
       _micEvaluate([...MIC._pttAlts], MIC._pttCur);
     }
   };
@@ -6004,7 +6137,7 @@ function _micStopPTT(){
   }
 }
 
-let _micTimerT = null;
+let _micTimerT = null, _micAutoT = null;
 
 function _startMicTimer(){
   _stopMicTimer();
@@ -6027,7 +6160,7 @@ function _startMicTimer(){
   });
   // Mode auto : lancer le micro apres 1s
   if(micMode()==='auto'){
-    setTimeout(()=>{
+    _micAutoT=setTimeout(()=>{
       if(S._myTurnPending && !MIC.active) startMicEval(S.lineIdx);
     }, 1000);
   }
@@ -6041,7 +6174,7 @@ function _startMicTimer(){
 }
 
 function _stopMicTimer(){
-  clearTimeout(_micTimerT);
+  clearTimeout(_micTimerT);clearTimeout(_micAutoT);
   _micTimerExpired = false;
   const bar = $('mic-timer-bar');
   const fill = $('mic-timer-fill');
@@ -6063,7 +6196,7 @@ function showRoleLayer(){
 
  const chipsHTML = S.play.roles.map(r=>`
     <div class="role-chip ${S.myRoles.includes(r.name)?'selected':''}"
-      onclick="toggleRoleFromLayer('${esc(r.name)}')"
+      onclick="toggleRoleFromLayer(this.dataset.role)"
       data-role="${esc(r.name)}">
       <div class="role-chip-dot" style="background:${r.color}"></div>
       <span class="role-chip-name">${esc(r.name)}</span>
@@ -6151,10 +6284,9 @@ function toggleSceneDropdown(){
   // Fermer si on clique ailleurs
   setTimeout(()=>{
     document.addEventListener('click', function closeDD(e){
-      if(!e.target.closest('#scene-dropdown')&&!e.target.closest('.scene-nav-title')){
-        $('scene-dropdown')?.remove();
-        document.removeEventListener('click', closeDD);
-      }
+      if(dd.isConnected&&(e.target.closest('#scene-dropdown')||e.target.closest('.scene-nav-title')))return;
+      document.removeEventListener('click', closeDD);
+      dd.remove();
     });
   }, 50);
 }
@@ -6249,10 +6381,6 @@ let _settingsTab='session';
 
 function switchSettingsTab(tab){
   _settingsTab=tab;
-  ['session','affichage','technique'].forEach(t=>{
-    const el=$('stab-'+t==='session'?'session':t==='affichage'?'affichage':'tech');
-    if(el) el.classList.toggle('active', t===tab);
-  });
   renderSettingsTab(tab);
 }
 
@@ -6490,7 +6618,7 @@ function renderSettingsTab(tab){
         <div class="settings-row-info">
           <div class="settings-row-label">Numéros de répliques</div>
         </div>
-        <div class="sw off"></div>
+        <div class="sw ${showNums()?'on':'off'}" id="sw-show-nums" onclick="setShowNums(!showNums());renderSettingsTab('affichage')"></div>
       </div>
 
       <div class="settings-section-label">Pièce</div>
@@ -6534,17 +6662,19 @@ function renderSettingsTab(tab){
       <div class="settings-section-label">Voix par personnage</div>
       <div id="voice-assign-list2"></div>
     `;
-    // Sync cache status
-    updateCacheStatus().then(()=>{
-      const cs=$('cache-status');
-      const cs2=$('cache-status2');
-      if(cs&&cs2) cs2.textContent=cs.textContent;
-    });
+    updateCacheStatus();
     // Render voice assign
     renderVoiceAssignInSettings();
   }
 }
 
+// Les états (clé, cache, test) sont écrits dans la barre latérale : on les recopie dans Réglages > Technique,
+// sinon « Tester » n'y affiche aucun résultat
+[['el-status','el-status2'],['el-badge','el-badge2'],['cache-status','cache-status2'],['cache-gh-status','cache-gh-status2']].forEach(([a,b])=>{
+  const src=$(a);if(!src)return;
+  new MutationObserver(()=>{const d=$(b);if(d){d.innerHTML=src.innerHTML;d.style.color=src.style.color;}})
+    .observe(src,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['style']});
+});
 function renderVoiceAssignInSettings(){ _renderVoiceAssignIn('voice-assign-list2'); }
 
 function _isModeActive(modeId){
@@ -6686,6 +6816,7 @@ function _micStart(cur){
   r.lang='fr-FR'; r.continuous=false; r.interimResults=true; r.maxAlternatives=3;
   MIC.reco=r;
   r.onresult=e=>{
+    if(MIC.reco!==r)return;
     MIC.got=true; MIC.restarts=0;
     const res=e.results[0];
     const tr=res[0].transcript.trim();
@@ -6694,10 +6825,11 @@ function _micStart(cur){
       // Récupérer jusqu'à 3 alternatives
       const alts=[];
       for(let i=0;i<Math.min(res.length,3);i++) alts.push(res[i].transcript.trim());
-      setTimeout(()=>_micEvaluate(alts, cur), 600);
+      setTimeout(()=>{if(MIC.active&&MIC.reco===r)_micEvaluate(alts, cur);}, 600); // sauf « Annuler » entre-temps
     }
   };
   r.onerror=ev=>{
+    if(MIC.reco!==r)return; // ancienne écoute, déjà remplacée
     if(ev.error==='no-speech'){
       if(MIC.restarts<4&&MIC.active){ MIC.restarts++; _micRestart(cur); }
       else { toast('Rien capté — parle plus près'); stopMicEval(); }
@@ -6708,7 +6840,11 @@ function _micStart(cur){
     if(ev.error==='network'){ toast('❌ Connexion requise pour le micro'); stopMicEval(); return; }
     stopMicEval();
   };
-  r.onend=()=>{ if(MIC.active&&!MIC.got&&MIC.restarts<6){ MIC.restarts++; _micRestart(cur); } };
+  r.onend=()=>{
+    if(MIC.reco!==r||!MIC.active||MIC.got)return;
+    if(MIC.restarts<6){ MIC.restarts++; _micRestart(cur); }
+    else{ toast('Rien capté — parle plus près'); stopMicEval(); }
+  };
   try{ r.start(); }catch{ stopMicEval(); }
 }
 function _micRestart(cur){
@@ -6828,7 +6964,7 @@ function showLineMenu(di){
       <div style="background:#18120A;padding:14px 18px 16px">
         <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:20px;padding:3px 10px 3px 6px;margin-bottom:8px">
           <div style="width:8px;height:8px;border-radius:50%;background:${roleColor};flex-shrink:0"></div>
-          <span style="font-family:'Courier Prime',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:#F4EEE4">${esc(d.role)} · réplique ${di}</span>
+          <span style="font-family:'Courier Prime',monospace;font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:#F4EEE4">${esc(d.role)} · réplique ${di+1}</span>
         </div>
         <div style="font-family:'IM Fell English',serif;font-style:italic;font-size:.8rem;color:rgba(244,238,228,.7);line-height:1.5">«&nbsp;${esc(d.text.slice(0,60))}${d.text.length>60?'…':''}&nbsp;»</div>
       </div>
@@ -7387,19 +7523,16 @@ window.addEventListener('popstate',()=>{
   const cur=document.querySelector('.screen.active');
   if(!cur)return;
   const id=cur.id.replace('screen-','');
-  if(id==='play'){
-    if($('play-sidebar').classList.contains('open')){closeSidebar();history.pushState({},'','');return;}
-    if($('stats-modal').classList.contains('show')){closeStats();history.pushState({},'','');return;}
-    stopAll();
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-    $('screen-library').classList.add('active');renderLibrary();
-  } else if(id==='editor'){
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-    $('screen-play').classList.add('active');
-  } else if(id==='import'){
-    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-    $('screen-library').classList.add('active');renderLibrary();
-  }
+  if(id==='library')return;
+  // Une fenêtre ouverte se ferme d'abord, sans quitter l'écran
+  const fermer=$('ed-sheet')?_edClose:$('line-menu')?()=>$('line-menu').remove():$('role-layer')?closeRoleLayer
+    :$('notes-modal').classList.contains('show')?closeNote:$('bilan-modal').classList.contains('show')?closeBilan
+    :$('stats-modal').classList.contains('show')?closeStats:$('play-sidebar').classList.contains('open')?closeSidebar:null;
+  if(fermer){fermer();history.pushState({},'','');return;}
+  if(id==='lettres'){JEU.active=false;jeuStopMic();}
+  if(id==='quiz')TTS.stop();
+  if(id==='play'||id==='import'||!S.play)switchTab('biblio');
+  else showScreen('play',true);
 });
 
 
