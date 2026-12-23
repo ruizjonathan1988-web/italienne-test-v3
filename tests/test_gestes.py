@@ -12,7 +12,7 @@ with sync_playwright() as p:
     pg.on('pageerror',lambda e: errors.append(str(e)))
     pg.on('console',lambda m: print(m.text[:600]) if m.text.startswith('STACK') else None)
     pg.goto(commun.URL); pg.wait_for_timeout(1500); commun.injecter_sync(pg)
-    pg.evaluate("localStorage.removeItem('it.swipeNav');localStorage.setItem('it.welcomed','1');closeWelcome()")
+    pg.evaluate("localStorage.removeItem('it.swipeNav');localStorage.setItem('it.welcomed','1');localStorage.setItem('it.aide_appui','1');closeWelcome()")
     pg.evaluate("openPlay('orphelins-babouin-bundled')"); pg.wait_for_timeout(1500)
     pg.evaluate("selectRole('CHARLOTTE')"); pg.wait_for_timeout(800)
     if pg.evaluate("!!document.getElementById('role-layer')"): pg.tap('#role-confirm-btn')

@@ -46,6 +46,7 @@ def allowed(uid, path, val):
     if ks[0] == 'users': return len(ks) > 1 and ks[1] == uid
     if ks[0] == 'sessions' and len(ks) >= 2:
         sess = get('sessions/' + ks[1])
+        if sess is None and not (len(ks) == 2 and isinstance(val, dict) and val.get('createdBy') == uid): return False
         if sess is None or sess.get('createdBy') == uid:
             # .validate des notes, même pour le créateur
             if len(ks) == 2 and isinstance(val, dict): notes = val.get('notes') or {}
@@ -60,7 +61,7 @@ def allowed(uid, path, val):
         return False
     if ks[0] == 'shared_recordings' and len(ks) >= 2:
         cur = get('shared_recordings/' + ks[1])
-        return cur is None or cur.get('uploadedBy') == uid
+        return (cur is None or cur.get('uploadedBy') == uid) and (val is None or val.get('uploadedBy') == uid)
     return False
 
 def _canon(v): return json.dumps(v, sort_keys=True)

@@ -34,15 +34,22 @@ function putInCache(req, res) {
   return res;
 }
 
-async function networkFirst(req, fallbackUrl) {
-  try {
-    const res = await fetch(req);
-    if (res.ok) putInCache(req, res);
-    return res;
-  } catch (err) {
+const DELAI_MS = 4000; // réseau très lent (loge, coulisses) : on ouvre la copie gardée, la mise à jour se fait derrière
+
+async function networkFirst(e, fallbackUrl) {
+  const req = e.request;
+  const net = fetch(req).then(res => (res.ok ? putInCache(req, res) : res));
+  const copie = async () => {
     const cache = await caches.open(CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true })
+    return await cache.match(req, { ignoreSearch: true })
       || (fallbackUrl && (await cache.match(fallbackUrl) || await cache.match('./')));
+  };
+  e.waitUntil(net.catch(() => {})); // laisse finir le téléchargement même si la copie a servi
+  try {
+    const res = await Promise.race([net, new Promise(ok => setTimeout(ok, DELAI_MS))]);
+    return res || await copie() || await net;
+  } catch (err) {
+    const hit = await copie();
     if (hit) return hit;
     throw err;
   }
@@ -89,10 +96,10 @@ self.addEventListener('fetch', e => {
 
   // Navigation, index.html, manifest.json : réseau d'abord
   if (req.mode === 'navigate' || /\/(index\.html|manifest\.json)?$/i.test(url.pathname)) {
-    e.respondWith(networkFirst(req, './index.html'));
+    e.respondWith(networkFirst(e, './index.html'));
     return;
   }
 
   // Autres ressources du même domaine : réseau d'abord avec repli cache
-  e.respondWith(networkFirst(req));
+  e.respondWith(networkFirst(e));
 });
