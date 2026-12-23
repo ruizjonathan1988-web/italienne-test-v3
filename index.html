@@ -1225,7 +1225,7 @@ body.has-tabs .play-header{padding:.35rem .68rem}
 <script>
 // ════ STORAGE ════
 const DB={
-  _mem:{},_useLS:false,
+  _mem:{},_useLS:false,_alerte:0,
   async init(){try{localStorage.setItem('_t','1');localStorage.removeItem('_t');this._useLS=true;}catch{}},
   _k:(s,k)=>`it.${s}.${k}`,_ks:(s)=>`it.${s}.__k`,
   _getKeys(s){try{return JSON.parse(localStorage.getItem(this._ks(s))||'[]');}catch{return[];}},
@@ -1250,6 +1250,8 @@ const DB={
     }catch(e){
       if(!this._mem[s])this._mem[s]={};this._mem[s][k]=v;
       console.warn('[Stockage]',s,k,e.message);
+      if(Date.now()-this._alerte<60000)return; // la position est écrite à chaque réplique : pas de message en boucle
+      this._alerte=Date.now();
       toast('⚠️ Mémoire du téléphone pleine : les changements seront perdus à la fermeture. Exporte ta pièce ou supprime des pièces.',6000);
     }
   },
@@ -5471,7 +5473,7 @@ async function joinSession(){
             fbDownloadSessionPlay(sessionData).then(async play=>{
               if(play){
                 play=assainirPiece({...play,id:sessionData.playId});
-                play.sessionVersion=sessionData.playVersion||1;
+                play.sessionVersion=Number(sessionData.playVersion)||1;
                 await DB.put('plays',play);
                 S.plays.unshift(play);
                 renderLibrary();
@@ -5571,7 +5573,9 @@ function prevLiveDialogue(di){
 function troupeMeta(){
   try{
     const m=JSON.parse(localStorage.getItem('it.session_meta')||'null');
-    return m&&m.code===localStorage.getItem('it.session_code')?m:null;
+    if(!m||m.code!==localStorage.getItem('it.session_code'))return null;
+    m.playVersion=Number(m.playVersion)||1; // vient du cloud et s'affiche dans la page
+    return m;
   }catch{return null;}
 }
 function troupeSetMeta(m){
@@ -5796,7 +5800,7 @@ function troupeAttach(){
   if(!FB||!m){troupeAttachNotes();return;}
   _trVerRef=FB.ref(fbSharedPath(m.code,'playVersion'));
   _trVerRef.on('value',snap=>{
-    const v=snap.val(),cur=troupeMeta();
+    const v=Number(snap.val())||0,cur=troupeMeta();
     if(!cur||cur.code!==m.code)return;
     if(v&&v!==cur.playVersion){cur.playVersion=v;troupeSetMeta(cur);}
     troupeCheckPending();
@@ -5840,7 +5844,8 @@ async function troupeApplyVersion(){
   loading(true,'Mise à jour du texte…','');
   try{
     const sp=(await FB.ref(fbSharedPath(m.code,'play')).once('value')).val();
-    const ver=(await FB.ref(fbSharedPath(m.code,'playVersion')).once('value')).val()||1;
+    const verBrute=(await FB.ref(fbSharedPath(m.code,'playVersion')).once('value')).val();
+    const ver=Number(verBrute)||1;
     if(!sp?.lines)throw new Error('version introuvable');
     const recu=assainirPiece({...sp,id:m.playId}),newLines=recu.lines;
     const local=S.plays.find(p=>p.id===m.playId)||await DB.get('plays',m.playId);

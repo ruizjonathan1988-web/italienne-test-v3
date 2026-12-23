@@ -60,11 +60,11 @@ with sync_playwright() as p:
     wait(A, "S.plays.length===1"); parcourir(A)
     check(E("window.__x") is None, f'fichier JSON piégé : rien ne s’exécute ({E("window.__x")})')
     check(E("S.play.lines.filter(l=>l.type==='dialogue').length") == 2, 'les vraies répliques du JSON sont gardées')
-    ff.STORE['sessions'] = {'SCENE1234': {'createdBy': 'uidM', 'playId': 'piege-1', 'playVersion': 1, 'title': 'T', 'play': {**mal, 'id': 'piege-1'}}}
+    ff.STORE['sessions'] = {'SCENE1234': {'createdBy': 'uidM', 'playId': 'piege-1', 'playVersion': '<img src=x onerror="window.__x=8">', 'title': 'T', 'play': {**mal, 'id': 'piege-1'}}}
     E("(async()=>{showScreen('partage');renderPartage();$('join-code-input').value='SCÈNE1234';})()")
     # Accents facultatifs : le code enregistré peut être tapé avec ou sans accent
     ff.STORE['sessions']['SCÈNE1234'] = ff.STORE['sessions'].pop('SCENE1234'); E("$('join-code-input').value='scene1234'"); E("joinSession()")
-    wait(A, "S.plays.some(p=>p.id==='piege-1')"); parcourir(A)
+    wait(A, "S.plays.some(p=>p.id==='piege-1')"); parcourir(A); E("openPartage()"); A.wait_for_timeout(300)
     check(E("window.__x") is None, f'pièce piégée reçue par une session : rien ne s’exécute ({E("window.__x")})')
     check(E("localStorage.getItem('it.session_code')") == 'SCÈNE1234', 'code tapé sans accent ni majuscule : session retrouvée')
     E("(async()=>{showScreen('partage');renderPartage();$('join-code-input').value='RIDEAU0000';await joinSession();})()")
