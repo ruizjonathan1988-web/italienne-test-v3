@@ -8,12 +8,13 @@ service firebase.storage {
     }
     // Enregistrements partagés avec la troupe : lecture pour les membres connectés,
     // écriture limitée à de l'audio de moins de 5 Mo
+    // « resource == null » : pour Storage, renvoyer un fichier existant est aussi un « create »
     // Création seule : chaque envoi a un nom unique, personne ne peut écraser ni effacer
     // l'enregistrement d'un autre (y compris celui d'un enfant)
     match /shared_recordings/{file} {
       // « get » seulement : « read » permettait aussi de lister tous les enregistrements (voix d'enfants)
       allow get: if request.auth != null;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && resource == null
                     && request.resource.size < 5 * 1024 * 1024
                     && request.resource.contentType.matches('audio/.*');
       allow update, delete: if false;
@@ -21,7 +22,7 @@ service firebase.storage {
     // Cache des voix de synthèse : création seule, pour que personne ne remplace la voix d'une réplique
     match /tts_cache/{file} {
       allow get: if true;
-      allow create: if request.auth != null
+      allow create: if request.auth != null && resource == null
                    && request.resource.size < 2 * 1024 * 1024
                    && request.resource.contentType == 'audio/mpeg';
     }
