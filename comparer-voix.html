@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F4EEE4">
+<title>Comparer les voix · Italiennes</title>
+<style>
+:root{--paper:#F4EEE4;--paper-d:#EBE3D4;--ink:#18120A;--ink-3:#6B553D;--red:#8A1818;--green:#286838;--line:#C8BAA0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1.1rem/1.5 'Crimson Pro',Georgia,serif}
+main{max-width:640px;margin:0 auto;padding:1rem 1rem 3rem}
+h1{font:400 1.6rem/1.2 'IM Fell English',Georgia,serif;margin:.6rem 0}
+h2{font:400 1.25rem/1.3 'IM Fell English',Georgia,serif;margin:0 0 .5rem}
+a{color:var(--red)}
+p{margin:.4rem 0}
+label{display:block;margin:.7rem 0 .2rem;font-size:.95rem;color:var(--ink-3)}
+select,textarea,input{width:100%;font:inherit;font-size:1rem;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:3px;padding:.5rem}
+textarea{min-height:6rem;resize:vertical}
+button{font:inherit;font-size:1rem;min-height:44px;width:100%;margin-top:.7rem;padding:.5rem .8rem;border:1.5px solid var(--ink);border-radius:3px;background:var(--ink);color:var(--paper);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+section{border-top:1.5px solid var(--line);margin-top:1.4rem;padding-top:1rem}
+audio{width:100%;margin-top:.6rem}
+.note{font-size:.95rem;color:var(--ink-3)}
+.etat{min-height:1.5em;font-size:.95rem;margin-top:.4rem}
+.err{color:var(--red)}.ok{color:var(--green)}
+</style>
+</head>
+<body>
+<main>
+  <a href="./">← Retour à Italiennes</a>
+  <h1>Comparer Gemini et ElevenLabs</h1>
+  <p class="note">Chaque extrait est enregistré sur ce téléphone : le réécouter ne coûte rien.</p>
+
+  <label for="piece">Pièce</label>
+  <select id="piece"></select>
+  <label for="replique">Réplique</label>
+  <select id="replique"></select>
+  <label for="texte">Texte à dire</label>
+  <textarea id="texte" maxlength="1000"></textarea>
+  <p class="note" id="prix"></p>
+
+  <section>
+    <h2>Gemini</h2>
+    <label for="g-cle">Clé Gemini (reste sur ce téléphone)</label>
+    <input id="g-cle" type="password" autocomplete="off" placeholder="Colle ta clé">
+    <p class="note">La clé se crée sur <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>. Avec l'offre gratuite, Google peut utiliser le texte envoyé pour améliorer ses produits.</p>
+    <label for="g-voix">Voix</label>
+    <select id="g-voix"></select>
+    <button id="g-go">Écouter Gemini</button>
+    <div class="etat" id="g-etat" role="status"></div>
+    <audio id="g-audio" controls hidden></audio>
+  </section>
+
+  <section>
+    <h2>ElevenLabs</h2>
+    <p class="note" id="e-info"></p>
+    <label for="e-voix">Voix</label>
+    <select id="e-voix"></select>
+    <button id="e-go">Écouter ElevenLabs</button>
+    <div class="etat" id="e-etat" role="status"></div>
+    <audio id="e-audio" controls hidden></audio>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d;}catch{return d;}};
+const MODELE_GEMINI='gemini-3.8-flash-tts';
+const VOIX_GEMINI=[
+  ['Kore','femme, ferme'],['Aoede','femme, légère'],['Sulafat','femme, chaleureuse'],['Leda','femme, jeune'],['Zephyr','femme, claire'],
+  ['Gacrux','femme, mûre'],['Vindemiatrix','femme, douce'],['Achernar','femme, feutrée'],['Despina','femme, veloutée'],['Laomedeia','femme, enjouée'],
+  ['Autonoe','femme, lumineuse'],['Callirrhoe','femme, décontractée'],['Erinome','femme, nette'],['Pulcherrima','femme, directe'],
+  ['Charon','homme, posé'],['Puck','homme, enjoué'],['Fenrir','homme, exalté'],['Orus','homme, ferme'],['Algenib','homme, rocailleux'],
+  ['Algieba','homme, velouté'],['Enceladus','homme, soufflé'],['Iapetus','homme, net'],['Umbriel','homme, décontracté'],['Rasalgethi','homme, instructif'],
+  ['Alnilam','homme, assuré'],['Schedar','homme, égal'],['Achird','homme, amical'],['Zubenelgenubi','homme, familier'],['Sadachbia','homme, vif'],['Sadaltager','homme, savant'],
+];
+const option=(sel,valeur,texte)=>{const o=document.createElement('option');o.value=valeur;o.textContent=texte;sel.append(o);};
+
+// Même base que l'app : les extraits sont gardés avec les autres voix
+let _db;
+function base(){
+  return _db=_db||new Promise((res,rej)=>{
+    const r=indexedDB.open('it_audio',1);
+    r.onupgradeneeded=e=>e.target.result.createObjectStore('blobs');
+    r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+  });
+}
+async function garde(cle){
+  try{const db=await base();return await new Promise((res,rej)=>{const r=db.transaction('blobs').objectStore('blobs').get(cle);r.onsuccess=()=>res(r.result||null);r.onerror=()=>rej(r.error);});}
+  catch{return null;}
+}
+async function garder(cle,blob){
+  try{const db=await base();await new Promise((res,rej)=>{const t=db.transaction('blobs','readwrite');t.objectStore('blobs').put(blob,cle);t.oncomplete=res;t.onerror=t.onabort=()=>rej(t.error);});return true;}
+  catch{return false;}
+}
+
+// ── Pièces et répliques de l'app
+const pieces=lire('it.plays.__k',[]).map(k=>lire('it.plays.'+k,null)).filter(p=>p&&Array.isArray(p.lines));
+pieces.forEach((p,i)=>option($('piece'),i,p.title||'Sans titre'));
+if(!pieces.length)option($('piece'),'','Aucune pièce sur ce téléphone');
+let repliques=[];
+function chargerRepliques(){
+  repliques=(pieces[$('piece').value]?.lines||[]).filter(l=>l.type==='dialogue'&&l.text&&!l.cut);
+  $('replique').replaceChildren();
+  repliques.forEach((l,i)=>option($('replique'),i,l.role+' : '+l.text.slice(0,60)));
+  // Une réplique assez longue pour juger la voix
+  const i=repliques.findIndex(l=>l.text.length>=80&&l.text.length<=300);
+  if(i>0)$('replique').value=i;
+  choisir();
+}
+function choisir(){
+  $('texte').value=(repliques[$('replique').value]?.text||'Vous voilà enfin ! Je vous attends depuis une heure, et vous arrivez comme si de rien n’était.').slice(0,1000);
+  majPrix();
+}
+function majPrix(){$('prix').textContent=$('texte').value.length+' caractères';}
+$('piece').onchange=chargerRepliques;$('replique').onchange=choisir;$('texte').oninput=majPrix;
+
+// Les didascalies entre parenthèses ne sont pas dites
+const aDire=()=>$('texte').value.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
+
+async function erreurHttp(r){
+  const j=await r.json().catch(()=>null);
+  return new Error(j?.error?.message||j?.detail?.message||(typeof j?.detail==='string'?j.detail:'')||'Erreur '+r.status);
+}
+
+// ── Gemini
+const lireCleGemini=()=>localStorage.getItem('it.gemini_key')||'';
+$('g-cle').value=lireCleGemini();
+$('g-cle').onchange=()=>localStorage.setItem('it.gemini_key',$('g-cle').value.trim());
+VOIX_GEMINI.forEach(([n,d])=>option($('g-voix'),n,n+' ('+d+')'));
+// La réponse est normalement un WAV ; du PCM brut est emballé pour être lisible
+function enWav(o){
+  if(String.fromCharCode(...o.slice(0,4))==='RIFF')return new Blob([o],{type:'audio/wav'});
+  const h=new DataView(new ArrayBuffer(44)),t=(p,s)=>[...s].forEach((c,i)=>h.setUint8(p+i,c.charCodeAt(0)));
+  t(0,'RIFF');h.setUint32(4,36+o.length,true);t(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);
+  h.setUint32(24,24000,true);h.setUint32(28,48000,true);h.setUint16(32,2,true);h.setUint16(34,16,true);t(36,'data');h.setUint32(40,o.length,true);
+  return new Blob([h.buffer,o],{type:'audio/wav'});
+}
+async function gemini(texte,voix){
+  const cle=$('g-cle').value.trim();
+  if(!cle)throw new Error('Colle d’abord ta clé Gemini.');
+  localStorage.setItem('it.gemini_key',cle);
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELE_GEMINI}:generateContent`,{
+    method:'POST',headers:{'x-goog-api-key':cle,'Content-Type':'application/json'},
+    body:JSON.stringify({contents:[{role:'user',parts:[{text:texte}]}],
+      generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{voice:voix}}}}),
+  });
+  if(!r.ok)throw await erreurHttp(r);
+  const parts=(await r.json()).candidates?.[0]?.content?.parts||[];
+  const b64=parts.find(p=>p.inlineData)?.inlineData.data;
+  if(!b64)throw new Error('Gemini n’a pas renvoyé de son. Réessaie.');
+  return enWav(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)));
+}
+
+// ── ElevenLabs : même modèle et mêmes réglages que dans l'app
+const cleEL=localStorage.getItem('it.el_key')||'';
+async function chargerVoixEL(){
+  if(!cleEL){$('e-info').textContent='Aucune clé ElevenLabs : ajoute-la dans Italiennes, Réglages, Technique.';$('e-go').disabled=true;return;}
+  try{
+    const r=await fetch('https://api.elevenlabs.io/v1/voices',{headers:{'xi-api-key':cleEL}});
+    if(!r.ok)throw await erreurHttp(r);
+    const voix=(await r.json()).voices.sort((a,b)=>a.name.localeCompare(b.name));
+    voix.forEach(v=>option($('e-voix'),v.voice_id,v.name+(v.labels?.gender==='female'?' (femme)':v.labels?.gender==='male'?' (homme)':'')));
+    // La voix déjà donnée à ce personnage, si c'en est une d'ElevenLabs
+    const p=pieces[$('piece').value],l=repliques[$('replique').value];
+    const v=p&&l&&lire('it.settings',{}).voiceByPlay?.[p.id]?.voices?.[l.role];
+    if(voix.some(x=>x.voice_id===v))$('e-voix').value=v;
+    $('e-info').textContent='Clé déjà enregistrée dans Italiennes.';
+  }catch(e){$('e-info').textContent='Voix ElevenLabs non chargées : '+e.message;$('e-go').disabled=true;}
+}
+async function eleven(texte,voix){
+  const r=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voix}?output_format=mp3_44100_128`,{
+    method:'POST',headers:{'xi-api-key':cleEL,'Content-Type':'application/json'},
+    body:JSON.stringify({text:texte,model_id:'eleven_multilingual_v2',voice_settings:{stability:.45,similarity_boost:.8,style:.2,use_speaker_boost:true,speed:1}}),
+  });
+  if(!r.ok)throw await erreurHttp(r);
+  return r.blob();
+}
+
+// ── Écoute : l'extrait gardé d'abord, l'API seulement s'il n'existe pas
+const enCours={};
+async function ecouter(p,generer){
+  const bouton=$(p+'-go'),etat=$(p+'-etat'),audio=$(p+'-audio'),texte=aDire(),voix=$(p+'-voix').value;
+  if(enCours[p])return;
+  const dire=(m,c)=>{etat.textContent=m;etat.className='etat '+(c||'');};
+  if(!texte)return dire('Écris d’abord une réplique.','err');
+  if(!voix)return dire('Choisis d’abord une voix.','err');
+  enCours[p]=bouton.disabled=true;
+  document.querySelectorAll('audio').forEach(a=>a.pause());
+  try{
+    const cle='essai||'+p+'||'+voix+'||'+texte;
+    let blob=await garde(cle),message='Extrait déjà enregistré : aucun appel à l’API.';
+    if(!blob){
+      dire('Génération…');
+      blob=await generer(texte,voix);
+      message=await garder(cle,blob)?'Extrait généré et enregistré.':'Extrait généré, mais non enregistré : mémoire pleine ou navigation privée.';
+    }
+    if(audio.src)URL.revokeObjectURL(audio.src);
+    audio.src=URL.createObjectURL(blob);audio.hidden=false;
+    dire(message,'ok');
+    audio.play().catch(()=>dire(message+' Appuie sur ▶ pour l’écouter.','ok'));
+  }catch(e){dire(e instanceof TypeError?'Connexion impossible. Vérifie le réseau.':e.message,'err');}
+  finally{enCours[p]=bouton.disabled=false;}
+}
+$('g-go').onclick=()=>ecouter('g',gemini);
+$('e-go').onclick=()=>ecouter('e',eleven);
+chargerRepliques();chargerVoixEL();
+</script>
+</body>
+</html>
